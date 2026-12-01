@@ -1,0 +1,49 @@
+mod app;
+mod database;
+mod projects;
+
+// Later phases. See plan.md.
+mod automation;
+mod builds;
+mod config;
+mod engines;
+mod maintenance;
+mod monitoring;
+mod plugins;
+
+use tauri::Manager;
+use tracing_subscriber::EnvFilter;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .init();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&data_dir)?;
+            let db =
+                tauri::async_runtime::block_on(database::connect(&data_dir.join("library.db")))?;
+            app.manage(app::AppState::new(db));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            projects::commands::list_projects,
+            projects::commands::list_scan_roots,
+            projects::commands::add_scan_root,
+            projects::commands::remove_scan_root,
+            projects::commands::scan_projects,
+            projects::commands::cancel_scan,
+            projects::commands::launch_project,
+            projects::commands::reveal_project,
+            projects::commands::remove_project,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running UEManager");
+}

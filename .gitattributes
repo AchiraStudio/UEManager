@@ -1,0 +1,2 @@
+# sqlx checksums migration files, so line endings must not differ between machines.
+*.sql text eol=lf
