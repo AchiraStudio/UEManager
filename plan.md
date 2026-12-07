@@ -25,8 +25,8 @@ maintenance.
 | --- | --- | --- | --- | --- |
 | 1 | Project discovery, library, launching | `projects` | Critical | In progress |
 | 2 | Engine detection and management | `engines` | Critical | In progress |
-| 3 | Project creation wizard | `projects` | Critical | Not started |
-| 4 | INI editor and optimization profiles | `config` | Critical | Not started |
+| 3 | Project creation wizard | `projects` | Critical | In progress |
+| 4 | INI editor and optimization profiles | `config` | Critical | In progress |
 | 5 | Project health analyzer | `maintenance` | High | Not started |
 | 6 | Cleaner and backup manager | `maintenance` | High | Not started |
 | 7 | Plugin manager | `plugins` | High | Not started |
@@ -88,17 +88,37 @@ no install manifest entry.
 
 ## Phase 3: creation wizard
 
-- Templates: Blank, First Person, Third Person, Top Down, Vehicle, VR, Architecture, Simulation,
-  custom.
-- Options: name, location, engine, Blueprint or C++, target platforms, deferred or forward
-  rendering, ray tracing, starter content, Git, Perforce or none.
-- Generate folders, `.gitignore`, README and a configuration profile, set default maps, then open
-  the project.
-- Custom templates carry a person's own input, weapon, character, material and config setup, for
-  example a saved "My FPS Template" that new projects start from.
-- Creation must not need Unreal Editor or the Epic Games Launcher.
+Projects are made from the templates an engine ships in its `Templates` folder, by following each
+template's own `Config/TemplateDefs.ini` (what to skip, which folders and files to rename, which
+text to replace, which shared content packs to merge). Nothing needs Unreal Editor or Epic Games
+Launcher.
+
+Done:
+
+- [x] Templates read from the chosen engine, Blueprint and C++ versions paired, grouped by the
+  engine's own categories (Games, Architecture, Simulation, and so on)
+- [x] Name, location and engine, with the name and path rules checked by the backend
+- [x] Blueprint or C++, deferred or forward rendering, hardware ray tracing
+- [x] `.uproject` written with the engine association, tab indented like Unreal's own
+- [x] Git repository with an Unreal `.gitignore`, and a README
+- [x] Progress, cancel, and rollback: a failed or stopped creation removes exactly what it wrote
+- [x] The new project is added to the library and can open straight away
+
+Left:
+
+- [ ] Custom templates: save a project as a template and start new projects from it
+- [ ] Template variants, such as the First Person arena shooter
+- [ ] Starter Content. This engine ships no Starter Content pack, so no option is shown
+- [ ] Perforce. A depot cannot be initialised from here, so only Git is offered
+- [ ] Target platform choices, a configuration profile and default maps, once Phase 4 exists
+- [ ] Open a created project in a real editor window. A headless run (`UnrealEditor-Cmd -nullrhi`)
+  initialised a generated project exactly as it did an unmodified copy of Epic's template, and
+  both then crashed on the first tick inside the engine, so that run proves loading but not more
 
 ## Phase 4: configuration center
+
+Done: a line-preserving INI document (`config/ini.rs`) that changes single keys and keeps
+comments, order, line endings and unknown keys. Phase 3 uses it for rendering options.
 
 - Categories: rendering, performance, graphics, memory, physics, audio, networking, packaging.
 - Profiles: Cinematic Quality, Balanced (default), Performance, Development.

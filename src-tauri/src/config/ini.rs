@@ -1,0 +1,204 @@
+//! A line-preserving INI document. Comments, blank lines, ordering, line endings and keys it
+//! does not know about are kept exactly as written; only the lines it is asked to change move.
+
+#[derive(Debug, Clone)]
+struct Line {
+    text: String,
+    /// The line terminator as found, empty for a final line without one.
+    eol: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct IniDoc {
+    lines: Vec<Line>,
+    /// Used for lines this document adds, matching the rest of the file.
+    newline: &'static str,
+    bom: bool,
+}
+
+impl IniDoc {
+    pub fn parse(text: &str) -> Self {
+        let (bom, body) = match text.strip_prefix('\u{feff}') {
+            Some(rest) => (true, rest),
+            None => (false, text),
+        };
+        let lines = body
+            .split_inclusive('\n')
+            .map(|raw| {
+                let text = raw.trim_end_matches(['\r', '\n']);
+                Line {
+                    text: text.to_string(),
+                    eol: raw[text.len()..].to_string(),
+                }
+            })
+            .collect();
+        Self {
+            lines,
+            newline: if body.contains("\r\n") { "\r\n" } else { "\n" },
+            bom,
+        }
+    }
+
+    pub fn to_text(&self) -> String {
+        let mut out = String::new();
+        if self.bom {
+            out.push('\u{feff}');
+        }
+        for line in &self.lines {
+            out.push_str(&line.text);
+            out.push_str(&line.eol);
+        }
+        out
+    }
+
+    /// Sets a plain `key=value` entry. An existing entry keeps its place; the last one wins in
+    /// Unreal, so that is the one changed. A new key goes at the end of its section, and a new
+    /// section at the end of the file. Array-style keys (`+Key`, `-Key`) are never touched.
+    pub fn set(&mut self, section: &str, key: &str, value: &str) {
+        let entry = format!("{key}={value}");
+
+        let Some(header) = self.lines.iter().position(|l| is_header(&l.text, section)) else {
+            self.append_section(section, &entry);
+            return;
+        };
+        let end = self.lines[header + 1..]
+            .iter()
+            .position(|l| l.text.trim_start().starts_with('['))
+            .map_or(self.lines.len(), |offset| header + 1 + offset);
+
+        let existing = (header + 1..end)
+            .rev()
+            .find(|&i| key_of(&self.lines[i].text).is_some_and(|k| k.eq_ignore_ascii_case(key)));
+        if let Some(index) = existing {
+            self.lines[index].text = entry;
+            return;
+        }
+
+        // After the last meaningful line, so a section's trailing blank lines stay trailing.
+        let at = (header + 1..end)
+            .rev()
+            .find(|&i| !self.lines[i].text.trim().is_empty())
+            .map_or(header + 1, |i| i + 1);
+        self.insert(at, entry);
+    }
+
+    fn append_section(&mut self, section: &str, entry: &str) {
+        self.ensure_final_newline();
+        if self.lines.last().is_some_and(|l| !l.text.trim().is_empty()) {
+            self.insert(self.lines.len(), String::new());
+        }
+        self.insert(self.lines.len(), format!("[{section}]"));
+        self.insert(self.lines.len(), entry.to_string());
+    }
+
+    fn insert(&mut self, at: usize, text: String) {
+        if at == self.lines.len() {
+            self.ensure_final_newline();
+        }
+        self.lines.insert(
+            at,
+            Line {
+                text,
+                eol: self.newline.to_string(),
+            },
+        );
+    }
+
+    fn ensure_final_newline(&mut self) {
+        if let Some(last) = self.lines.last_mut()
+            && last.eol.is_empty()
+        {
+            last.eol = self.newline.to_string();
+        }
+    }
+}
+
+fn is_header(line: &str, section: &str) -> bool {
+    line.trim()
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+        .is_some_and(|name| name.eq_ignore_ascii_case(section))
+}
+
+/// The key of a plain `key=value` line. Comments and array operators have none.
+fn key_of(line: &str) -> Option<&str> {
+    let line = line.trim_start();
+    if line.starts_with([';', '+', '-', '.', '!', '[']) {
+        return None;
+    }
+    line.split_once('=').map(|(key, _)| key.trim_end())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = "; engine settings\n[/Script/Engine.RendererSettings]\nr.A=1\n\n; keep me\nr.Shadow.Virtual.Enable=1\n+Array=(X=1)\n\n[Other]\nKeep=Yes\n";
+
+    #[test]
+    fn untouched_text_round_trips_exactly() {
+        for text in [SAMPLE, "\u{feff}[A]\r\nk=v\r\n", "[A]\nk=v", ""] {
+            assert_eq!(IniDoc::parse(text).to_text(), text);
+        }
+    }
+
+    #[test]
+    fn changes_an_existing_key_in_place() {
+        let mut doc = IniDoc::parse(SAMPLE);
+        doc.set("/Script/Engine.RendererSettings", "r.A", "0");
+        assert_eq!(doc.to_text(), SAMPLE.replace("r.A=1", "r.A=0"));
+    }
+
+    #[test]
+    fn adds_a_key_after_the_last_line_of_its_section() {
+        let mut doc = IniDoc::parse(SAMPLE);
+        doc.set("/Script/Engine.RendererSettings", "r.New", "True");
+        assert_eq!(
+            doc.to_text(),
+            SAMPLE.replace("+Array=(X=1)\n", "+Array=(X=1)\nr.New=True\n")
+        );
+    }
+
+    #[test]
+    fn adds_a_missing_section_at_the_end() {
+        let mut doc = IniDoc::parse("[A]\nk=v\n");
+        doc.set("B", "x", "1");
+        assert_eq!(doc.to_text(), "[A]\nk=v\n\n[B]\nx=1\n");
+    }
+
+    #[test]
+    fn a_file_without_a_final_newline_is_handled() {
+        let mut doc = IniDoc::parse("[A]\nk=v");
+        doc.set("B", "x", "1");
+        assert_eq!(doc.to_text(), "[A]\nk=v\n\n[B]\nx=1\n");
+    }
+
+    #[test]
+    fn keeps_crlf_endings_and_the_byte_order_mark() {
+        let mut doc = IniDoc::parse("\u{feff}[A]\r\nk=v\r\n");
+        doc.set("A", "k", "w");
+        doc.set("A", "n", "1");
+        assert_eq!(doc.to_text(), "\u{feff}[A]\r\nk=w\r\nn=1\r\n");
+    }
+
+    #[test]
+    fn matches_sections_and_keys_without_regard_to_case() {
+        let mut doc = IniDoc::parse("[Sec]\nKey=1\n");
+        doc.set("sec", "key", "2");
+        assert_eq!(doc.to_text(), "[Sec]\nkey=2\n");
+    }
+
+    #[test]
+    fn array_entries_and_comments_are_never_overwritten() {
+        let mut doc = IniDoc::parse("[A]\n+k=1\n;k=2\n");
+        doc.set("A", "k", "3");
+        assert_eq!(doc.to_text(), "[A]\n+k=1\n;k=2\nk=3\n");
+    }
+
+    #[test]
+    fn the_last_duplicate_is_the_one_changed() {
+        let mut doc = IniDoc::parse("[A]\nk=1\nk=2\n");
+        doc.set("A", "k", "9");
+        assert_eq!(doc.to_text(), "[A]\nk=1\nk=9\n");
+    }
+}

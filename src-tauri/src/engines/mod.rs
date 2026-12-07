@@ -9,4 +9,7 @@ mod launcher;
 mod repository;
 mod resolve;
 mod size;
+mod target;
 mod toolchain;
+
+pub(crate) use target::engine_target;

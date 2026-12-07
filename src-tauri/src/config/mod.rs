@@ -1,3 +1,5 @@
-//! INI editing that preserves comments and unknown keys, plus optimization profiles.
+//! Unreal configuration files, edited without disturbing what the person wrote.
 //!
-//! Not implemented yet. Roadmap phase 4.
+//! The settings registry, optimization profiles and diff viewer arrive in roadmap phase 4.
+
+pub mod ini;

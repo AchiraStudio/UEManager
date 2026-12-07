@@ -1,7 +1,8 @@
-export type View = "projects" | "engines" | "folders";
+export type View = "projects" | "create" | "engines" | "folders";
 
 const ITEMS: { view: View; label: string }[] = [
   { view: "projects", label: "Projects" },
+  { view: "create", label: "Create project" },
   { view: "engines", label: "Engines" },
   { view: "folders", label: "Scan folders" },
 ];

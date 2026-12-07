@@ -3,10 +3,12 @@ import { Banners } from "./components/Banners";
 import { Button } from "./components/Button";
 import { EmptyState } from "./components/EmptyState";
 import { Sidebar, type View } from "./components/Sidebar";
+import { CreateView } from "./features/create/CreateView";
 import { EnginesView } from "./features/engines/EnginesView";
 import { FoldersView } from "./features/folders/FoldersView";
 import { ProjectsView } from "./features/projects/ProjectsView";
-import { onScanProgress, onSizeProgress } from "./lib/api";
+import { onCreateProgress, onScanProgress, onSizeProgress } from "./lib/api";
+import { useCreator } from "./store/creator";
 import { useEngines } from "./store/engines";
 import { useLibrary } from "./store/library";
 
@@ -14,6 +16,7 @@ export default function App() {
   const [view, setView] = useState<View>("projects");
   const { phase, projects, load, setProgress } = useLibrary();
   const { refresh: refreshEngines, loadProjectEngines, setMeasureProgress } = useEngines();
+  const setCreateProgress = useCreator((state) => state.setProgress);
 
   // Startup reads the saved index. Disks are only walked when a scan is requested.
   useEffect(() => {
@@ -36,6 +39,13 @@ export default function App() {
       void unlisten.then((stop) => stop());
     };
   }, [setMeasureProgress]);
+
+  useEffect(() => {
+    const unlisten = onCreateProgress(setCreateProgress);
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, [setCreateProgress]);
 
   useEffect(() => {
     const unlisten = onScanProgress(setProgress);
@@ -64,6 +74,7 @@ export default function App() {
           </EmptyState>
         )}
         {phase === "ready" && view === "projects" && <ProjectsView />}
+        {phase === "ready" && view === "create" && <CreateView />}
         {phase === "ready" && view === "engines" && <EnginesView />}
         {phase === "ready" && view === "folders" && <FoldersView />}
       </main>

@@ -2,6 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  CreateProgress,
+  CreateRequest,
+  CreateResult,
   Engine,
   Project,
   ProjectEngine,
@@ -9,6 +12,7 @@ import type {
   ScanRoot,
   ScanSummary,
   SizeProgress,
+  TemplateInfo,
   Toolchain,
 } from "./types";
 
@@ -34,6 +38,17 @@ export const launchProjectWithEngine = (projectId: number, engineId: number) =>
   invoke<void>("launch_project_with_engine", { projectId, engineId });
 export const detectToolchain = () => invoke<Toolchain>("detect_toolchain");
 
+export const listTemplates = (engineId: number) =>
+  invoke<TemplateInfo[]>("list_templates", { engineId });
+export const checkNewProject = (name: string, parentDir: string, cpp: boolean) =>
+  invoke<string | null>("check_new_project", { name, parentDir, cpp });
+export const createProject = (request: CreateRequest) =>
+  invoke<CreateResult>("create_project", { request });
+export const cancelCreate = () => invoke<void>("cancel_create");
+
+export const onCreateProgress = (handler: (progress: CreateProgress) => void) =>
+  listen<CreateProgress>("create-progress", (event) => handler(event.payload));
+
 export const onSizeProgress = (handler: (progress: SizeProgress) => void) =>
   listen<SizeProgress>("engine-size-progress", (event) => handler(event.payload));
 
@@ -47,3 +62,6 @@ export const pickFolder = () =>
 /** Resolves to null when the person closes the picker. */
 export const pickEngineFolder = () =>
   open({ directory: true, multiple: false, title: "Choose an engine folder (the one containing Engine)" });
+
+export const pickProjectLocation = () =>
+  open({ directory: true, multiple: false, title: "Choose where the project folder goes" });

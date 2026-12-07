@@ -154,6 +154,14 @@ pub async fn associations(db: &SqlitePool) -> AppResult<Vec<(i64, String)>> {
         .collect()
 }
 
+pub async fn id_of(db: &SqlitePool, path: &str) -> AppResult<i64> {
+    sqlx::query_scalar("SELECT id FROM projects WHERE path = ?")
+        .bind(path)
+        .fetch_optional(db)
+        .await?
+        .ok_or_else(|| AppError::Message("the new project was not added to the library".into()))
+}
+
 pub async fn mark_launched(db: &SqlitePool, id: i64) -> AppResult<()> {
     sqlx::query("UPDATE projects SET last_launched_at = unixepoch() WHERE id = ?")
         .bind(id)

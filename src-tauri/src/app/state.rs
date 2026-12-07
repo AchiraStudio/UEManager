@@ -11,6 +11,8 @@ pub struct AppState {
     pub cancel_scan: Arc<AtomicBool>,
     measuring: AtomicBool,
     pub cancel_measure: Arc<AtomicBool>,
+    creating: AtomicBool,
+    pub cancel_create: Arc<AtomicBool>,
 }
 
 impl AppState {
@@ -21,6 +23,8 @@ impl AppState {
             cancel_scan: Arc::new(AtomicBool::new(false)),
             measuring: AtomicBool::new(false),
             cancel_measure: Arc::new(AtomicBool::new(false)),
+            creating: AtomicBool::new(false),
+            cancel_create: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -42,6 +46,17 @@ impl AppState {
         }
         self.cancel_measure.store(false, Ordering::SeqCst);
         Ok(BusyGuard(&self.measuring))
+    }
+
+    /// Claims the single project creation slot.
+    pub fn begin_create(&self) -> AppResult<BusyGuard<'_>> {
+        if self.creating.swap(true, Ordering::SeqCst) {
+            return Err(AppError::Message(
+                "a project is already being created".into(),
+            ));
+        }
+        self.cancel_create.store(false, Ordering::SeqCst);
+        Ok(BusyGuard(&self.creating))
     }
 }
 

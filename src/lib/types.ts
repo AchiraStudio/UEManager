@@ -81,3 +81,43 @@ export interface Toolchain {
   visualStudio: VisualStudio[];
   windowsSdks: string[];
 }
+
+export interface TemplateInfo {
+  key: string;
+  displayName: string;
+  description: string;
+  /** A key from the engine's TemplateCategories.ini, such as "Games". */
+  category: string;
+  sortKey: string;
+  /** Folder names, null when the engine has no version of that kind. */
+  blueprint: string | null;
+  cpp: string | null;
+}
+
+export type Renderer = "deferred" | "forward";
+
+export interface CreateRequest {
+  engineId: number;
+  /** Folder name of a template in the engine's Templates folder. */
+  template: string;
+  name: string;
+  parentDir: string;
+  renderer: Renderer;
+  rayTracing: boolean;
+  initGit: boolean;
+  writeReadme: boolean;
+}
+
+export interface CreateResult {
+  cancelled: boolean;
+  projectId: number | null;
+  path: string;
+  warnings: string[];
+}
+
+export interface CreateProgress {
+  filesDone: number;
+  filesTotal: number;
+  bytesDone: number;
+  bytesTotal: number;
+}
