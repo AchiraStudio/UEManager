@@ -2,6 +2,7 @@
 
 pub mod commands;
 mod creator;
+mod custom_templates;
 mod detector;
 mod launcher;
 pub(crate) mod repository;

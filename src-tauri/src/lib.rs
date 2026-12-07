@@ -30,7 +30,7 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             let db =
                 tauri::async_runtime::block_on(database::connect(&data_dir.join("library.db")))?;
-            app.manage(app::AppState::new(db));
+            app.manage(app::AppState::new(db, data_dir));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -47,6 +47,9 @@ pub fn run() {
             projects::commands::check_new_project,
             projects::commands::create_project,
             projects::commands::cancel_create,
+            projects::commands::check_save_template,
+            projects::commands::save_project_as_template,
+            projects::commands::delete_custom_template,
             engines::commands::list_engines,
             engines::commands::refresh_engines,
             engines::commands::add_engine,

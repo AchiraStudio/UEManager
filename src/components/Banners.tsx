@@ -2,6 +2,7 @@ import { plural } from "../lib/format";
 import type { ScanSummary } from "../lib/types";
 import { useLibrary } from "../store/library";
 import { Button } from "./Button";
+import { CreateStatus } from "./CreateStatus";
 
 function describe(summary: ScanSummary): string {
   const parts = [
@@ -32,6 +33,8 @@ export function Banners() {
           </Button>
         </div>
       )}
+
+      <CreateStatus />
 
       {scanning && (
         <div className="flex items-center gap-3 border-b border-line bg-surface px-6 py-2">

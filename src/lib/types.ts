@@ -92,14 +92,17 @@ export interface TemplateInfo {
   /** Folder names, null when the engine has no version of that kind. */
   blueprint: string | null;
   cpp: string | null;
+  /** Saved from one of the person's own projects. */
+  custom: boolean;
 }
 
 export type Renderer = "deferred" | "forward";
 
 export interface CreateRequest {
   engineId: number;
-  /** Folder name of a template in the engine's Templates folder. */
+  /** Folder name of a template, in the engine's Templates folder or the saved templates. */
   template: string;
+  custom: boolean;
   name: string;
   parentDir: string;
   renderer: Renderer;

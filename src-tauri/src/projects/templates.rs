@@ -51,6 +51,8 @@ pub struct TemplateInfo {
     pub blueprint: Option<String>,
     /// Folder name of the C++ version.
     pub cpp: Option<String>,
+    /// Saved by the person from one of their own projects, not shipped with the engine.
+    pub custom: bool,
 }
 
 pub fn parse_defs(text: &str) -> TemplateDefs {
@@ -244,6 +246,7 @@ pub fn list(templates: &Path) -> Vec<TemplateInfo> {
             sort_key: defs.sort_key.clone(),
             blueprint: None,
             cpp: None,
+            custom: false,
         });
         if cpp {
             info.cpp = Some(folder);
@@ -261,6 +264,38 @@ pub fn list(templates: &Path) -> Vec<TemplateInfo> {
         };
         (key.to_string(), t.display_name.to_lowercase())
     });
+    found
+}
+
+/// The person's own templates. Each stands alone, so nothing is paired.
+pub fn list_custom(dir: &Path) -> Vec<TemplateInfo> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut found: Vec<TemplateInfo> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let defs = path.is_dir().then(|| read_template(&path)).flatten()?;
+            let folder = entry.file_name().to_string_lossy().into_owned();
+            let cpp = is_cpp(&path);
+            Some(TemplateInfo {
+                key: format!("custom:{folder}"),
+                display_name: if defs.display_name.is_empty() {
+                    folder.clone()
+                } else {
+                    defs.display_name
+                },
+                description: defs.description,
+                category: "Custom".into(),
+                sort_key: String::new(),
+                blueprint: (!cpp).then(|| folder.clone()),
+                cpp: cpp.then_some(folder),
+                custom: true,
+            })
+        })
+        .collect();
+    found.sort_by_key(|t| t.display_name.to_lowercase());
     found
 }
 

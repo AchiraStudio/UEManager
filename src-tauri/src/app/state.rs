@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -7,6 +8,8 @@ use super::{AppError, AppResult};
 
 pub struct AppState {
     pub db: SqlitePool,
+    /// UEManager's own data folder: the library database and saved templates.
+    pub data_dir: PathBuf,
     scanning: AtomicBool,
     pub cancel_scan: Arc<AtomicBool>,
     measuring: AtomicBool,
@@ -16,9 +19,10 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(db: SqlitePool) -> Self {
+    pub fn new(db: SqlitePool, data_dir: PathBuf) -> Self {
         Self {
             db,
+            data_dir,
             scanning: AtomicBool::new(false),
             cancel_scan: Arc::new(AtomicBool::new(false)),
             measuring: AtomicBool::new(false),

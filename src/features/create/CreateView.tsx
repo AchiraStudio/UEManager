@@ -1,87 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import * as api from "../../lib/api";
-import { formatBytes } from "../../lib/format";
 import type { Renderer, TemplateInfo } from "../../lib/types";
 import { useCreator } from "../../store/creator";
 import { useEngines } from "../../store/engines";
-import { useLibrary } from "../../store/library";
 import { CreateForm } from "./CreateForm";
 import { TemplateList } from "./TemplateList";
 
 const LOCATION_KEY = "uemanager.newProjectLocation";
 
-function CreateStatus() {
-  const { creating, progress, result, cancel, open, dismissResult } = useCreator();
-  const { reveal } = useLibrary.getState();
-
-  if (creating) {
-    const percent = progress && progress.bytesTotal > 0
-      ? Math.round((progress.bytesDone / progress.bytesTotal) * 100)
-      : 0;
-    return (
-      <div className="flex items-center gap-3 border-b border-line bg-surface px-6 py-2">
-        <div className="min-w-0 flex-1">
-          <p role="status">
-            {progress
-              ? `Creating: ${progress.filesDone} of ${progress.filesTotal} files, ${formatBytes(progress.bytesDone)} of ${formatBytes(progress.bytesTotal)}`
-              : "Creating: planning the copy"}
-          </p>
-          <div
-            role="progressbar"
-            aria-label="Project creation progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="mt-1 h-1 rounded-full bg-raised"
-          >
-            <div className="h-1 rounded-full bg-accent" style={{ width: `${percent}%` }} />
-          </div>
-        </div>
-        <Button onClick={cancel}>Stop</Button>
-      </div>
-    );
-  }
-
-  if (!result) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-6 py-2">
-      <div className="min-w-0 flex-1">
-        <p role="status">
-          {result.cancelled
-            ? `Stopped. Nothing was left behind in ${result.path}.`
-            : `Created ${result.name}.`}
-        </p>
-        {!result.cancelled && (
-          <p className="selectable break-all font-mono text-xs text-muted">{result.path}</p>
-        )}
-        {result.warnings.map((warning) => (
-          <p key={warning} className="text-warn">
-            {warning}
-          </p>
-        ))}
-      </div>
-      {!result.cancelled && result.projectId !== null && (
-        <>
-          <Button variant="primary" onClick={open}>
-            Open in Unreal
-          </Button>
-          <Button onClick={() => result.projectId !== null && reveal(result.projectId)}>
-            Show in file manager
-          </Button>
-        </>
-      )}
-      <Button variant="quiet" onClick={dismissResult}>
-        Dismiss
-      </Button>
-    </div>
-  );
-}
-
 export function CreateView() {
   const { engines, loaded, toolchain, toolchainChecked, checkToolchain } = useEngines();
-  const { creating, create } = useCreator();
+  const { creating, create, templatesVersion, deleteTemplate } = useCreator();
   // Newest first, so the default is the engine most people want.
   const usable = useMemo(
     () =>
@@ -130,7 +60,7 @@ export function CreateView() {
     return () => {
       current = false;
     };
-  }, [engine?.id]);
+  }, [engine?.id, templatesVersion]);
 
   // The same rules the backend enforces, asked of it, so they cannot drift apart.
   useEffect(() => {
@@ -186,14 +116,13 @@ export function CreateView() {
   const start = () => {
     if (!engine || !folder) return;
     void create(
-      { engineId: engine.id, template: folder, name, parentDir, renderer, rayTracing, initGit, writeReadme },
+      { engineId: engine.id, template: folder, custom: template?.custom ?? false, name, parentDir, renderer, rayTracing, initGit, writeReadme },
       openAfter,
     );
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <CreateStatus />
       <div className="flex min-h-0 flex-1">
         <section className="flex min-w-0 flex-1 flex-col" aria-label="Templates">
           <div className="border-b border-line px-6 py-3">
@@ -255,6 +184,7 @@ export function CreateView() {
             ready={ready}
             creating={creating}
             onCreate={start}
+            onDeleteTemplate={template.custom && folder ? () => deleteTemplate(folder) : null}
           />
         )}
       </div>

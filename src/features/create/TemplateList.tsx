@@ -2,6 +2,7 @@ import type { TemplateInfo } from "../../lib/types";
 
 /** Epic's category keys, in the order they are shown. */
 const CATEGORIES: [string, string][] = [
+  ["Custom", "Your templates"],
   ["Games", "Games"],
   ["AEC", "Architecture"],
   ["SIM", "Simulation"],

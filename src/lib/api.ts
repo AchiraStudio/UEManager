@@ -44,6 +44,12 @@ export const checkNewProject = (name: string, parentDir: string, cpp: boolean) =
   invoke<string | null>("check_new_project", { name, parentDir, cpp });
 export const createProject = (request: CreateRequest) =>
   invoke<CreateResult>("create_project", { request });
+export const checkSaveTemplate = (projectId: number) =>
+  invoke<string | null>("check_save_template", { projectId });
+export const saveProjectAsTemplate = (projectId: number, displayName: string, description: string) =>
+  invoke<CreateResult>("save_project_as_template", { projectId, displayName, description });
+export const deleteCustomTemplate = (folder: string) =>
+  invoke<void>("delete_custom_template", { folder });
 export const cancelCreate = () => invoke<void>("cancel_create");
 
 export const onCreateProgress = (handler: (progress: CreateProgress) => void) =>

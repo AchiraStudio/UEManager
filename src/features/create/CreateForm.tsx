@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "../../components/Button";
 import type { Engine, Renderer, TemplateInfo } from "../../lib/types";
 
@@ -27,6 +28,8 @@ interface Props {
   ready: boolean;
   creating: boolean;
   onCreate: () => void;
+  /** Set for a template the person saved, which can be deleted. */
+  onDeleteTemplate: (() => void) | null;
 }
 
 const field = "h-9 w-full min-w-0 rounded-md border border-line bg-bg px-3 placeholder:text-muted";
@@ -88,6 +91,31 @@ function Choice({
         {hint && <span className="block text-xs text-muted">{hint}</span>}
       </span>
     </label>
+  );
+}
+
+function DeleteTemplate({ onDelete, disabled }: { onDelete: () => void; disabled: boolean }) {
+  const [sure, setSure] = useState(false);
+  return (
+    <div className="flex flex-col items-start gap-1 border-t border-line pt-4">
+      {sure ? (
+        <div className="flex items-center gap-2">
+          <Button disabled={disabled} onClick={onDelete}>
+            Delete this template
+          </Button>
+          <Button variant="quiet" onClick={() => setSure(false)}>
+            Keep it
+          </Button>
+        </div>
+      ) : (
+        <Button variant="quiet" disabled={disabled} onClick={() => setSure(true)} className="-ml-3.5">
+          Delete template
+        </Button>
+      )}
+      <p className="text-xs text-muted">
+        Deletes UEManager's saved copy only. The project it came from is not touched.
+      </p>
+    </div>
   );
 }
 
@@ -221,6 +249,8 @@ export function CreateForm(p: Props) {
       <Button variant="primary" type="submit" disabled={!p.ready}>
         {p.creating ? "Creating" : "Create project"}
       </Button>
+
+      {p.onDeleteTemplate && <DeleteTemplate onDelete={p.onDeleteTemplate} disabled={p.creating} />}
     </form>
   );
 }

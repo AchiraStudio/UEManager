@@ -4,6 +4,7 @@ import { canLaunch, engineLabel, kindLabel, statusInfo, timeAgo } from "../../li
 import type { Project } from "../../lib/types";
 import { useEngines } from "../../store/engines";
 import { useLibrary } from "../../store/library";
+import { SaveAsTemplate } from "./SaveAsTemplate";
 
 export function ProjectDetail({ project, onBack }: { project: Project; onBack: () => void }) {
   const { launch, reveal, remove, launchingId } = useLibrary();
@@ -121,6 +122,8 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
         <p className="text-muted">Location</p>
         <p className="selectable break-all font-mono text-xs">{project.path}</p>
       </div>
+
+      <SaveAsTemplate project={project} />
 
       <div className="flex flex-col items-start gap-1">
         <Button variant="quiet" onClick={() => remove(project.id)} className="-ml-3.5">

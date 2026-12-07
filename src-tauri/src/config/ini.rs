@@ -61,10 +61,7 @@ impl IniDoc {
             self.append_section(section, &entry);
             return;
         };
-        let end = self.lines[header + 1..]
-            .iter()
-            .position(|l| l.text.trim_start().starts_with('['))
-            .map_or(self.lines.len(), |offset| header + 1 + offset);
+        let end = self.section_end(header);
 
         let existing = (header + 1..end)
             .rev()
@@ -74,12 +71,59 @@ impl IniDoc {
             return;
         }
 
-        // After the last meaningful line, so a section's trailing blank lines stay trailing.
-        let at = (header + 1..end)
+        let at = self.after_last_entry(header, end);
+        self.insert(at, entry);
+    }
+
+    /// Adds an array entry (`+Key=value`) at the end of its section, unless the same line is
+    /// already there. Existing entries are never reordered or changed.
+    pub fn add_array(&mut self, section: &str, key: &str, value: &str) {
+        let entry = format!("+{key}={value}");
+        let Some(header) = self.lines.iter().position(|l| is_header(&l.text, section)) else {
+            self.append_section(section, &entry);
+            return;
+        };
+        let end = self.section_end(header);
+        if self.lines[header + 1..end]
+            .iter()
+            .any(|l| l.text.trim() == entry)
+        {
+            return;
+        }
+        let at = self.after_last_entry(header, end);
+        self.insert(at, entry);
+    }
+
+    /// Removes every plain `key=value` line of a section. Returns whether any was removed.
+    pub fn remove(&mut self, section: &str, key: &str) -> bool {
+        let Some(header) = self.lines.iter().position(|l| is_header(&l.text, section)) else {
+            return false;
+        };
+        let end = self.section_end(header);
+        let before = self.lines.len();
+        let mut index = 0;
+        self.lines.retain(|line| {
+            let here = index;
+            index += 1;
+            let inside = here > header && here < end;
+            !(inside && key_of(&line.text).is_some_and(|k| k.eq_ignore_ascii_case(key)))
+        });
+        self.lines.len() != before
+    }
+
+    fn section_end(&self, header: usize) -> usize {
+        self.lines[header + 1..]
+            .iter()
+            .position(|l| l.text.trim_start().starts_with('['))
+            .map_or(self.lines.len(), |offset| header + 1 + offset)
+    }
+
+    /// After the last meaningful line, so a section's trailing blank lines stay trailing.
+    fn after_last_entry(&self, header: usize, end: usize) -> usize {
+        (header + 1..end)
             .rev()
             .find(|&i| !self.lines[i].text.trim().is_empty())
-            .map_or(header + 1, |i| i + 1);
-        self.insert(at, entry);
+            .map_or(header + 1, |i| i + 1)
     }
 
     fn append_section(&mut self, section: &str, entry: &str) {
@@ -193,6 +237,24 @@ mod tests {
         let mut doc = IniDoc::parse("[A]\n+k=1\n;k=2\n");
         doc.set("A", "k", "3");
         assert_eq!(doc.to_text(), "[A]\n+k=1\n;k=2\nk=3\n");
+    }
+
+    #[test]
+    fn adds_an_array_entry_once() {
+        let mut doc = IniDoc::parse("[A]\n+k=1\n\n[B]\nx=1\n");
+        doc.add_array("A", "k", "2");
+        doc.add_array("A", "k", "2");
+        assert_eq!(doc.to_text(), "[A]\n+k=1\n+k=2\n\n[B]\nx=1\n");
+        doc.add_array("C", "k", "3");
+        assert!(doc.to_text().ends_with("\n[C]\n+k=3\n"));
+    }
+
+    #[test]
+    fn removes_a_key_only_inside_its_section() {
+        let mut doc = IniDoc::parse("[A]\nid=1\nkeep=1\n[B]\nid=2\n");
+        assert!(doc.remove("A", "ID"));
+        assert!(!doc.remove("A", "id"));
+        assert_eq!(doc.to_text(), "[A]\nkeep=1\n[B]\nid=2\n");
     }
 
     #[test]

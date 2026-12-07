@@ -103,10 +103,17 @@ Done:
 - [x] Git repository with an Unreal `.gitignore`, and a README
 - [x] Progress, cancel, and rollback: a failed or stopped creation removes exactly what it wrote
 - [x] The new project is added to the library and can open straight away
+- [x] Custom templates: save a library project as a template (Content, Config, Source and
+  Plugins, without Binaries, Intermediate, Saved and DerivedDataCache) and start new projects from
+  it. Saved templates live in UEManager's data folder in Epic's layout, so creation uses the same
+  code. A C++ template renames the module through the source, with the redirect Unreal needs for
+  its Blueprints, so a common name such as Game is refused. Each project made from a template gets
+  its own project id
+- [x] Renaming a C++ module writes the `ActiveGameNameRedirects` that keep Blueprint parent
+  classes working, as Unreal Editor does
 
 Left:
 
-- [ ] Custom templates: save a project as a template and start new projects from it
 - [ ] Template variants, such as the First Person arena shooter
 - [ ] Starter Content. This engine ships no Starter Content pack, so no option is shown
 - [ ] Perforce. A depot cannot be initialised from here, so only Git is offered

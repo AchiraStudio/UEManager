@@ -315,14 +315,14 @@ fn plan_packs(resources: &Path, defs: &TemplateDefs) -> io::Result<Vec<Item>> {
 
 /// Everything created so far, so it can be undone.
 #[derive(Default)]
-struct Created {
-    files: Vec<PathBuf>,
-    dirs: Vec<PathBuf>,
+pub(super) struct Created {
+    pub(super) files: Vec<PathBuf>,
+    pub(super) dirs: Vec<PathBuf>,
     known_dirs: HashSet<PathBuf>,
 }
 
 impl Created {
-    fn ensure_dir(&mut self, dir: &Path) -> io::Result<()> {
+    pub(super) fn ensure_dir(&mut self, dir: &Path) -> io::Result<()> {
         if self.known_dirs.contains(dir) || dir.is_dir() {
             return Ok(());
         }
@@ -335,7 +335,7 @@ impl Created {
         Ok(())
     }
 
-    fn write(&mut self, file: &Path, content: &[u8]) -> io::Result<()> {
+    pub(super) fn write(&mut self, file: &Path, content: &[u8]) -> io::Result<()> {
         if let Some(parent) = file.parent() {
             self.ensure_dir(parent)?;
         }
@@ -344,7 +344,7 @@ impl Created {
         Ok(())
     }
 
-    fn rollback(&mut self) {
+    pub(super) fn rollback(&mut self) {
         for file in self.files.drain(..) {
             let _ = std::fs::remove_file(file);
         }
@@ -369,7 +369,7 @@ pub fn create(
     outcome
 }
 
-fn io_error(context: &str, error: io::Error) -> AppError {
+pub(super) fn io_error(context: &str, error: io::Error) -> AppError {
     AppError::Message(format!("{context}: {error}"))
 }
 
@@ -434,7 +434,7 @@ fn run(
 
     write_descriptor(spec, &template_name, created)?;
     let mut warnings = Vec::new();
-    apply_settings(spec, created, &mut warnings);
+    apply_settings(spec, &template_name, created, &mut warnings);
     if spec.write_readme {
         write_extra(
             created,
@@ -485,13 +485,11 @@ fn write_descriptor(spec: &Spec, template_name: &str, created: &mut Created) -> 
     let text = String::from_utf8_lossy(&bytes);
     let text = text.trim_start_matches('\u{feff}');
     let crlf = text.contains("\r\n");
-    // Module names carry the template's name.
-    let text = replace_text(text, template_name, &spec.name, true);
-
-    let mut descriptor: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
+    let mut descriptor: serde_json::Value = serde_json::from_str(text).map_err(|e| {
         AppError::Message(format!("the template descriptor is not valid JSON: {e}"))
     })?;
     descriptor["EngineAssociation"] = serde_json::Value::String(spec.engine_association.clone());
+    rename_modules(&mut descriptor, template_name, &spec.name);
 
     // Unreal writes descriptors with tab indentation.
     let mut out = Vec::new();
@@ -512,9 +510,35 @@ fn write_descriptor(spec: &Spec, template_name: &str, created: &mut Created) -> 
         .map_err(|e| io_error("could not write the project descriptor", e))
 }
 
+/// Module names carry the template's name (`TP_FirstPerson`, `TP_FirstPersonEditor`). Only
+/// those are renamed. A text replacement over the whole file would also hit plugin names.
+fn rename_modules(descriptor: &mut serde_json::Value, template: &str, project: &str) {
+    let Some(modules) = descriptor.get_mut("Modules").and_then(|m| m.as_array_mut()) else {
+        return;
+    };
+    for module in modules {
+        let renamed = module
+            .get("Name")
+            .and_then(|n| n.as_str())
+            .and_then(|name| name.strip_prefix(template))
+            .map(|rest| format!("{project}{rest}"));
+        if let Some(name) = renamed {
+            module["Name"] = serde_json::Value::String(name);
+        }
+    }
+}
+
 /// Renderer and ray tracing choices go into `DefaultEngine.ini`, changing only those keys.
-fn apply_settings(spec: &Spec, created: &mut Created, warnings: &mut Vec<String>) {
-    if spec.renderer == Renderer::Deferred && !spec.ray_tracing {
+fn apply_settings(
+    spec: &Spec,
+    template_name: &str,
+    created: &mut Created,
+    warnings: &mut Vec<String>,
+) {
+    // Blueprints made from native classes name the module they came from. A renamed module needs
+    // a redirect, or those Blueprints lose their parent classes. Unreal Editor writes the same.
+    let redirect = templates::is_cpp(&spec.template_dir) && template_name != spec.name;
+    if spec.renderer == Renderer::Deferred && !spec.ray_tracing && !redirect {
         return;
     }
     let file = spec.dest.join("Config").join("DefaultEngine.ini");
@@ -542,6 +566,21 @@ fn apply_settings(spec: &Spec, created: &mut Created, warnings: &mut Vec<String>
     if spec.ray_tracing {
         doc.set(RENDERER_SECTION, "r.RayTracing", "True");
         doc.set(RENDERER_SECTION, "r.SkinCache.CompileShaders", "True");
+    }
+    if redirect {
+        for old in [
+            template_name.to_string(),
+            format!("/Script/{template_name}"),
+        ] {
+            doc.add_array(
+                "/Script/Engine.Engine",
+                "ActiveGameNameRedirects",
+                &format!(
+                    "(OldGameName=\"{old}\",NewGameName=\"/Script/{}\")",
+                    spec.name
+                ),
+            );
+        }
     }
     if let Err(error) = created.write(&file, doc.to_text().as_bytes()) {
         warnings.push(format!("DefaultEngine.ini could not be updated: {error}"));
@@ -757,19 +796,40 @@ SharedContentPacks=(MountName=\"Pack\",DetailLevels=(\"High\"))
         assert_eq!(
             ini,
             "[URL]\nGameName=MyGame\n\n[/Script/Engine.RendererSettings]\nr.Shadow.Virtual.Enable=1\n\
-             r.ForwardShading=True\nr.RayTracing=True\nr.SkinCache.CompileShaders=True\n"
+             r.ForwardShading=True\nr.RayTracing=True\nr.SkinCache.CompileShaders=True\n\n\
+             [/Script/Engine.Engine]\n\
+             +ActiveGameNameRedirects=(OldGameName=\"TP_Game\",NewGameName=\"/Script/MyGame\")\n\
+             +ActiveGameNameRedirects=(OldGameName=\"/Script/TP_Game\",NewGameName=\"/Script/MyGame\")\n"
         );
     }
 
     #[test]
-    fn deferred_without_ray_tracing_leaves_the_template_ini_alone() {
+    fn a_blueprint_template_with_default_options_leaves_the_ini_alone() {
         let (_root, mut spec) = fixture();
         spec.renderer = Renderer::Deferred;
         spec.ray_tracing = false;
+        std::fs::remove_dir_all(spec.template_dir.join("Source")).unwrap();
         create(&spec, &AtomicBool::new(false), |_| {})
             .unwrap()
             .unwrap();
-        assert!(!read(&spec, "Config/DefaultEngine.ini").contains("r.ForwardShading"));
+        assert_eq!(
+            read(&spec, "Config/DefaultEngine.ini"),
+            "[URL]\nGameName=MyGame\n\n[/Script/Engine.RendererSettings]\nr.Shadow.Virtual.Enable=1\n"
+        );
+    }
+
+    #[test]
+    fn only_module_names_are_renamed_in_the_descriptor() {
+        let mut descriptor: serde_json::Value = serde_json::from_str(
+            r#"{"Modules":[{"Name":"Zone"},{"Name":"ZoneEditor"},{"Name":"Other"}],
+                "Plugins":[{"Name":"ZoneGraph"}]}"#,
+        )
+        .unwrap();
+        rename_modules(&mut descriptor, "Zone", "Arena");
+        assert_eq!(descriptor["Modules"][0]["Name"], "Arena");
+        assert_eq!(descriptor["Modules"][1]["Name"], "ArenaEditor");
+        assert_eq!(descriptor["Modules"][2]["Name"], "Other");
+        assert_eq!(descriptor["Plugins"][0]["Name"], "ZoneGraph");
     }
 
     #[test]
