@@ -2,8 +2,7 @@ import type { SettingState } from "../../lib/types";
 import { useConfig } from "../../store/config";
 import { rangeHint, readable, sameAsCurrent } from "./values";
 
-const FIELD =
-  "h-9 w-full min-w-0 rounded-md border border-line bg-surface px-2 disabled:opacity-45";
+const FIELD = "field";
 
 function Editor({ setting, value }: { setting: SettingState; value: string }) {
   const stage = useConfig((state) => state.stage);
@@ -34,14 +33,32 @@ function Editor({ setting, value }: { setting: SettingState; value: string }) {
     );
   }
 
-  if (kind.type === "bool" || kind.type === "choice") {
-    const options =
-      kind.type === "bool"
-        ? [
-            { value: "True", label: "On" },
-            { value: "False", label: "Off" },
-          ]
-        : kind.options;
+  if (kind.type === "bool") {
+    // Leave, On and Off sit side by side, so the choice is one click and always visible.
+    const choices = [
+      { value: "", label: "Keep" },
+      { value: "True", label: "On", tone: "on" },
+      { value: "False", label: "Off" },
+    ];
+    return (
+      <div role="group" aria-label={label} className="seg self-start">
+        {choices.map((choice) => (
+          <button
+            key={choice.label}
+            type="button"
+            disabled={disabled}
+            aria-pressed={value === choice.value}
+            data-tone={choice.tone}
+            onClick={() => stage(setting.id, choice.value === "" ? null : choice.value)}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  if (kind.type === "choice") {
     return (
       <select
         aria-label={label}
@@ -51,7 +68,7 @@ function Editor({ setting, value }: { setting: SettingState; value: string }) {
         onChange={(e) => stage(setting.id, e.target.value === "" ? null : e.target.value)}
       >
         <option value="">Leave as it is</option>
-        {options.map((o) => (
+        {kind.options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
@@ -80,8 +97,8 @@ export function SettingRow({ setting }: { setting: SettingState }) {
 
   return (
     <li
-      className={`grid gap-x-6 gap-y-2 border-l-2 px-6 py-3 md:grid-cols-[1fr_16rem] ${
-        changing ? "border-accent bg-raised/40" : "border-transparent"
+      className={`grid gap-x-6 gap-y-2 border-l-4 px-6 py-4 md:grid-cols-[1fr_16rem] ${
+        changing ? "border-accent bg-accent/10" : "border-transparent"
       } ${setting.applicable ? "" : "opacity-60"}`}
     >
       <div className="min-w-0">

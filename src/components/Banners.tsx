@@ -26,7 +26,7 @@ export function Banners() {
   return (
     <>
       {error && (
-        <div role="alert" className="flex items-center gap-3 border-b border-line bg-surface px-6 py-2">
+        <div role="alert" className="flex items-center gap-3 card mx-5 mt-3 px-4 py-2">
           <p className="selectable min-w-0 flex-1 break-words text-danger">{error}</p>
           <Button variant="quiet" onClick={dismissError}>
             Dismiss
@@ -37,7 +37,7 @@ export function Banners() {
       <CreateStatus />
 
       {scanning && (
-        <div className="flex items-center gap-3 border-b border-line bg-surface px-6 py-2">
+        <div className="flex items-center gap-3 card mx-5 mt-3 px-4 py-2">
           <div className="min-w-0 flex-1">
             <p role="status">
               Scanning
@@ -51,7 +51,7 @@ export function Banners() {
       )}
 
       {!scanning && message && (
-        <div className="flex items-center gap-3 border-b border-line bg-surface px-6 py-2">
+        <div className="flex items-center gap-3 card mx-5 mt-3 px-4 py-2">
           <p role="status" className="min-w-0 flex-1 break-words">
             {message}
           </p>

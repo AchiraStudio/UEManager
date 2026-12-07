@@ -1,4 +1,5 @@
 import { Button } from "../../components/Button";
+import { ScreenHeader } from "../../components/ScreenHeader";
 import { plural } from "../../lib/format";
 import { useConfig } from "../../store/config";
 import { DiffView } from "./DiffView";
@@ -13,19 +14,14 @@ export function ReviewPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line px-6 py-3">
-        <h2 className="flex-1 text-base font-semibold">Review before applying</h2>
+      <ScreenHeader title="Review before applying">
         <Button onClick={closeReview}>Back to settings</Button>
-        <Button
-          variant="primary"
-          disabled={busy || !plan || real.length === 0}
-          onClick={apply}
-        >
+        <Button variant="primary" disabled={busy || !plan || real.length === 0} onClick={apply}>
           Back up and apply
         </Button>
-      </div>
+      </ScreenHeader>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4">
+      <div className="card mx-5 mb-5 min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
         {planError && (
           <p role="alert" className="text-danger">
             {planError}

@@ -64,7 +64,7 @@ export function SaveAsTemplate({ project }: { project: Project }) {
           type="text"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          className="h-9 min-w-0 rounded-md border border-line bg-bg px-3"
+          className="field"
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -74,7 +74,7 @@ export function SaveAsTemplate({ project }: { project: Project }) {
           rows={2}
           placeholder="Optional"
           onChange={(e) => setDescription(e.target.value)}
-          className="min-w-0 resize-none rounded-md border border-line bg-bg px-3 py-2 placeholder:text-muted"
+          className="field resize-none"
         />
       </label>
       {problem && (

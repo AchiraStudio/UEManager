@@ -50,7 +50,7 @@ const PLATFORMS: [string, string][] = [
   ["Mac", "Mac"],
 ];
 
-const field = "h-9 w-full min-w-0 rounded-md border border-line bg-bg px-3 placeholder:text-muted";
+const field = "field";
 
 function Check({
   label,
@@ -148,7 +148,7 @@ export function CreateForm(p: Props) {
         e.preventDefault();
         if (p.ready) p.onCreate();
       }}
-      className="flex w-96 flex-none flex-col gap-5 overflow-y-auto border-l border-line bg-surface p-6"
+      className="card flex w-96 flex-none flex-col gap-5 overflow-y-auto p-6"
     >
       <header>
         <h2 className="text-xl font-semibold">{p.template.displayName}</h2>

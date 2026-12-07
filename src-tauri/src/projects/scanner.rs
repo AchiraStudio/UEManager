@@ -9,19 +9,37 @@ use serde::Serialize;
 const MAX_DEPTH: usize = 16;
 const PROGRESS_EVERY: u64 = 100;
 
-/// Folders that are large, generated or owned by the OS.
-const SKIPPED: [&str; 7] = [
+/// Folders that are large, generated or owned by the OS or a launcher. None of them is a place
+/// a person keeps a project, and a whole-drive scan spends most of its time in them.
+const SKIPPED: [&str; 14] = [
     ".git",
+    ".vs",
+    ".idea",
     "node_modules",
     "intermediate",
     "deriveddatacache",
+    "vaultcache",
     "$recycle.bin",
     "system volume information",
     "windows",
+    "appdata",
+    "programdata",
+    "recovery",
+    "msocache",
 ];
 
-/// Children of an engine root that hold Epic's own `.uproject` files.
+/// Children of an engine root that hold Epic's own `.uproject` files. `engine` is the whole
+/// engine tree: source, plugins, thousands of third party folders.
 const ENGINE_OWNED: [&str; 4] = ["engine", "templates", "samples", "featurepacks"];
+
+/// True for the `Engine` folder of an installed or source engine. It is recognised by what is
+/// inside it, so an unrelated folder that happens to be called Engine is still searched.
+fn is_engine_folder(path: &Path) -> bool {
+    folder_name(path) == "engine"
+        && (path.join("Build/Build.version").is_file()
+            || path.join("Source/Runtime").is_dir()
+            || path.join("Binaries/Win64").is_dir())
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -115,6 +133,7 @@ pub fn scan(
             let name = folder_name(&sub);
             if SKIPPED.contains(&name.as_str())
                 || (engine_root && ENGINE_OWNED.contains(&name.as_str()))
+                || is_engine_folder(&sub)
             {
                 continue;
             }
@@ -181,6 +200,42 @@ mod tests {
 
         let outcome = run(&[dir.path().to_path_buf()]);
         assert_eq!(names(&outcome), ["MyGame.uproject"]);
+    }
+
+    #[test]
+    fn never_enters_an_engine_folder_even_when_the_root_is_not_recognised() {
+        let dir = tempfile::tempdir().unwrap();
+        // A moved or partial engine: no Engine/Build/Build.version at its parent, but the
+        // folder itself still looks like an engine.
+        touch(dir.path(), "Moved/Engine/Source/Runtime/Core/Core.Build.cs");
+        touch(
+            dir.path(),
+            "Moved/Engine/Plugins/Deep/Sample/Sample.uproject",
+        );
+        touch(dir.path(), "Mine/MyGame.uproject");
+
+        let outcome = run(&[dir.path().to_path_buf()]);
+        assert_eq!(names(&outcome), ["MyGame.uproject"]);
+    }
+
+    #[test]
+    fn searches_an_unrelated_folder_called_engine() {
+        let dir = tempfile::tempdir().unwrap();
+        touch(dir.path(), "Engine/Mine/Mine.uproject");
+
+        let outcome = run(&[dir.path().to_path_buf()]);
+        assert_eq!(names(&outcome), ["Mine.uproject"]);
+    }
+
+    #[test]
+    fn skips_launcher_and_profile_caches() {
+        let dir = tempfile::tempdir().unwrap();
+        touch(dir.path(), "Users/me/AppData/Local/Cache/Skipped.uproject");
+        touch(dir.path(), "Launcher/VaultCache/Pack/Skipped.uproject");
+        touch(dir.path(), "Users/me/Documents/Kept/Kept.uproject");
+
+        let outcome = run(&[dir.path().to_path_buf()]);
+        assert_eq!(names(&outcome), ["Kept.uproject"]);
     }
 
     #[test]

@@ -27,25 +27,32 @@ export const kindLabel: Record<ProjectKind, string> = {
   unknown: "Unknown",
 };
 
-export const statusInfo: Record<Status, { label: string; tone: string; detail: string }> = {
+export const statusInfo: Record<
+  Status,
+  { label: string; tone: string; dot: string; detail: string }
+> = {
   unverified: {
     label: "Unverified",
     tone: "text-muted",
+    dot: "bg-[#a5b1bc]",
     detail: "The descriptor reads correctly. The engine install and plugins are not checked yet.",
   },
   needsAttention: {
     label: "Needs attention",
     tone: "text-warn",
+    dot: "bg-[#ffc857]",
     detail: "No engine is associated with this project. Unreal may ask you to choose one.",
   },
   broken: {
     label: "Broken",
     tone: "text-danger",
+    dot: "bg-[#ff8a7a]",
     detail: "The project descriptor could not be read.",
   },
   missing: {
     label: "Missing",
     tone: "text-danger",
+    dot: "bg-[#ff8a7a]",
     detail: "The project file is no longer at this location. Reconnect the drive or remove the entry.",
   },
 };

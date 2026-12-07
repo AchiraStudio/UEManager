@@ -1,20 +1,25 @@
 import type { ButtonHTMLAttributes } from "react";
 
 const VARIANTS = {
-  primary: "bg-accent text-on-accent font-semibold enabled:hover:brightness-110",
-  secondary: "border border-line bg-raised text-text enabled:hover:border-muted",
-  quiet: "text-muted enabled:hover:bg-raised enabled:hover:text-text",
+  primary: "btn-primary",
+  secondary: "btn-secondary",
+  quiet: "btn-quiet",
+  /** On a spectrum fill: near-black. */
+  dark: "btn-dark",
+  /** On a spectrum fill: a light, see-through button. */
+  glass: "btn-glass",
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof VARIANTS;
+  small?: boolean;
 }
 
-export function Button({ variant = "secondary", className = "", ...props }: Props) {
+export function Button({ variant = "secondary", small = false, className = "", ...props }: Props) {
   return (
     <button
       type="button"
-      className={`inline-flex h-9 shrink-0 items-center justify-center rounded-md px-3.5 transition-[filter,background-color,border-color] enabled:cursor-pointer disabled:opacity-45 ${VARIANTS[variant]} ${className}`}
+      className={`btn ${VARIANTS[variant]} ${small ? "btn-sm" : ""} ${className}`}
       {...props}
     />
   );

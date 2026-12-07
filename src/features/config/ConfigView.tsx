@@ -1,13 +1,23 @@
 import { useEffect } from "react";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { ScreenHeader } from "../../components/ScreenHeader";
 import { plural } from "../../lib/format";
+import { stepTint } from "../../lib/spectrum";
 import { useConfig } from "../../store/config";
 import { useLibrary } from "../../store/library";
 import { BackupsPanel } from "./BackupsPanel";
 import { ReviewPanel } from "./ReviewPanel";
 import { SettingRow } from "./SettingRow";
 import { CATEGORY_ORDER, categoryLabel, sameAsCurrent } from "./values";
+
+/** Where each profile sits on the spectrum. */
+const PROFILE_STEP: Record<string, number> = {
+  cinematic: 6,
+  balanced: 3,
+  performance: 1,
+  development: 4,
+};
 
 export function ConfigView() {
   const projects = useLibrary((state) => state.projects);
@@ -54,11 +64,21 @@ export function ConfigView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line px-6 py-3">
-        <h1 className="text-base font-semibold">Configuration</h1>
+      <ScreenHeader
+        title="Configuration"
+        sub={
+          overview
+            ? overview.engineVersion
+              ? `Unreal Engine ${overview.engineVersion}`
+              : overview.engineAssociation
+                ? "Source build or custom engine, so no setting is hidden by version"
+                : "No engine set, so no setting is hidden by version"
+            : undefined
+        }
+      >
         <select
           aria-label="Project"
-          className="h-9 min-w-0 max-w-xs flex-1 rounded-md border border-line bg-surface px-2"
+          className="field max-w-xs flex-1"
           value={projectId ?? ""}
           onChange={(e) => void select(Number(e.target.value))}
         >
@@ -68,33 +88,20 @@ export function ConfigView() {
             </option>
           ))}
         </select>
-        <p className="flex-1 text-muted">
-          {overview
-            ? overview.engineVersion
-              ? `Unreal Engine ${overview.engineVersion}`
-              : overview.engineAssociation
-                ? "Source build or custom engine, so no setting is hidden by version"
-                : "No engine set, so no setting is hidden by version"
-            : ""}
-        </p>
-        <Button
-          variant="primary"
-          disabled={changing === 0 || busy}
-          onClick={review}
-        >
+        <Button variant="primary" disabled={changing === 0 || busy} onClick={review}>
           {changing === 0 ? "Review changes" : `Review ${plural(changing, "change")}`}
         </Button>
-      </div>
+      </ScreenHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">
         {loading && (
-          <p role="status" className="px-6 py-4 text-muted">
+          <p role="status" className="card px-5 py-4 text-muted">
             Reading the project's Config folder.
           </p>
         )}
 
         {done && (
-          <p role="status" className="border-b border-line px-6 py-3 text-accent">
+          <p role="status" className="card px-5 py-3 text-accent">
             {done}
           </p>
         )}
@@ -102,14 +109,14 @@ export function ConfigView() {
         {overview && (
           <>
             {overview.editorOpen && (
-              <p role="status" className="border-b border-line px-6 py-3 text-warn">
+              <p role="status" className="card px-5 py-3 text-warn">
                 Unreal Editor has this project open. It can overwrite changed files when it saves,
                 so close it before applying.
               </p>
             )}
 
-            <section aria-labelledby="profiles-heading" className="border-b border-line px-6 py-4">
-              <h2 id="profiles-heading" className="text-base font-semibold">
+            <section aria-labelledby="profiles-heading" className="card p-6">
+              <h2 id="profiles-heading" className="text-lg font-bold">
                 Profiles
               </h2>
               <p className="mt-1 max-w-prose text-muted">
@@ -128,16 +135,21 @@ export function ConfigView() {
                 {overview.profiles.map((profile) => (
                   <li
                     key={profile.id}
-                    className={`flex flex-col gap-2 rounded-md border p-3 ${
-                      profileName === profile.name ? "border-accent" : "border-line"
+                    style={{ background: stepTint(PROFILE_STEP[profile.id] ?? 0) }}
+                    className={`flex flex-col gap-2 rounded-2xl p-4 text-tint-ink shadow-[var(--drop)] ${
+                      profileName === profile.name ? "outline-2 outline-offset-2 outline-text" : ""
                     }`}
                   >
-                    <p>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="font-semibold">{profile.name}</span>
-                      <span className="text-muted">, {profile.tagline}</span>
+                      <span className="text-tint-ink/80">{profile.tagline}</span>
+                      {profile.id === overview.recommendation.profileId && (
+                        <span className="pill">Suggested</span>
+                      )}
                     </p>
-                    <p className="flex-1 text-muted">{profile.summary}</p>
+                    <p className="flex-1 text-tint-ink/80">{profile.summary}</p>
                     <Button
+                      variant="dark"
                       className="self-start"
                       aria-label={`Use the ${profile.name} profile`}
                       onClick={() => stageProfile(profile)}
@@ -165,14 +177,15 @@ export function ConfigView() {
               const group = settings.filter((s) => s.category === category);
               if (group.length === 0) return null;
               return (
-                <section key={category} aria-labelledby={`cat-${category}`}>
+                <section key={category} aria-labelledby={`cat-${category}`} className="card shrink-0 overflow-hidden">
                   <h2
                     id={`cat-${category}`}
-                    className="border-b border-line bg-surface px-6 py-2 text-xs font-semibold uppercase tracking-wide text-muted"
+                    className="flex items-baseline gap-2 border-b border-line px-6 py-4 text-lg font-bold"
                   >
                     {categoryLabel[category]}
+                    <span className="text-xs font-normal text-muted">{group.length}</span>
                   </h2>
-                  <ul className="divide-y divide-line border-b border-line">
+                  <ul className="divide-y divide-line">
                     {group.map((setting) => (
                       <SettingRow key={setting.id} setting={setting} />
                     ))}

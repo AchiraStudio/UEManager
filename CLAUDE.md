@@ -7,7 +7,7 @@ Milestones and requirements are in `plan.md`. Visual direction is in `DESIGN.md`
 
 ```sh
 pnpm install
-pnpm tauri dev                              # run the app
+pnpm tauri dev                              # run the app (npm run tauri dev also works)
 pnpm build                                  # typecheck and build the frontend
 pnpm tauri build --debug --no-bundle        # production-like build, applies the CSP
 cd src-tauri && cargo test

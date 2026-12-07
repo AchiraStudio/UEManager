@@ -1,3 +1,4 @@
+import { stepTint } from "../../lib/spectrum";
 import type { TemplateInfo } from "../../lib/types";
 
 /** Epic's category keys, in the order they are shown. */
@@ -30,35 +31,37 @@ export function TemplateList({
     .map(([key, label]) => ({ label, items: templates.filter((t) => t.category === key) }))
     .filter((group) => group.items.length > 0);
 
+  let position = 0;
   return (
-    <div>
+    <div className="flex flex-col gap-1 pb-4">
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label}>
-          <h2 className="sticky top-0 border-b border-line bg-bg px-6 py-2 text-xs font-semibold uppercase tracking-wide text-muted">
-            {group.label}
-          </h2>
-          <ul className="divide-y divide-line border-b border-line">
+          <h2 className="px-6 pt-4 pb-2 text-base font-semibold">{group.label}</h2>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-3 px-5">
             {group.items.map((template) => {
               const selected = template.key === selectedKey;
+              const index = position++;
               return (
-                <li key={template.key}>
+                <li key={template.key} className="flex">
                   <button
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(template.key)}
-                    className={`flex w-full cursor-pointer flex-col gap-0.5 px-6 py-3 text-left ${
-                      selected ? "bg-raised" : "hover:bg-surface"
+                    style={{ background: stepTint(index + 2), "--i": index } as React.CSSProperties}
+                    className={`rise flex min-h-32 w-full flex-col items-start gap-1.5 rounded-2xl p-4 text-left text-tint-ink transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 motion-reduce:transform-none ${
+                      selected ? "outline-2 outline-offset-2 outline-text" : ""
                     }`}
                   >
-                    <span className="flex items-baseline gap-2">
-                      <span className={selected ? "font-semibold" : ""}>{template.displayName}</span>
-                      <span className="text-xs text-muted">
-                        {[template.blueprint && "Blueprint", template.cpp && "C++"]
-                          .filter(Boolean)
-                          .join(" or ")}
-                      </span>
+                    <span className="text-lg leading-tight font-bold">
+                      {template.displayName}
                     </span>
-                    <span className="line-clamp-2 text-muted">{template.description}</span>
+                    <span className="line-clamp-2 flex-1 text-xs text-tint-ink/80">
+                      {template.description}
+                    </span>
+                    <span className="flex gap-1.5">
+                      {template.blueprint && <span className="pill">Blueprint</span>}
+                      {template.cpp && <span className="pill">C++</span>}
+                    </span>
                   </button>
                 </li>
               );

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
+import { ScreenHeader } from "../../components/ScreenHeader";
 import * as api from "../../lib/api";
 import type { ConfigProfile, Renderer, TemplateInfo } from "../../lib/types";
 import { useCreator } from "../../store/creator";
@@ -148,14 +149,12 @@ export function CreateView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1">
-        <section className="flex min-w-0 flex-1 flex-col" aria-label="Templates">
-          <div className="border-b border-line px-6 py-3">
-            <h1 className="text-base font-semibold">Create project</h1>
-            <p className="text-muted">
-              Pick a template. Unreal Editor and Epic Games Launcher are not needed.
-            </p>
-          </div>
+      <ScreenHeader
+        title="Create project"
+        sub="Pick a template. Unreal Editor and Epic Games Launcher are not needed."
+      />
+      <div className="flex min-h-0 flex-1 gap-4 px-5 pb-5">
+        <section className="card flex min-w-0 flex-1 flex-col overflow-hidden" aria-label="Templates">
           <div className="min-h-0 flex-1 overflow-y-auto">
             {loadError && <p className="selectable px-6 py-4 text-danger">{loadError}</p>}
             {!templates && !loadError && (

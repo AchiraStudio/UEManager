@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Banners } from "./components/Banners";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { Button } from "./components/Button";
 import { EmptyState } from "./components/EmptyState";
-import { Sidebar, type View } from "./components/Sidebar";
+import { TopBar } from "./components/TopBar";
+import { StatusStrip } from "./components/StatusStrip";
 import { ConfigView } from "./features/config/ConfigView";
 import { CreateView } from "./features/create/CreateView";
 import { EnginesView } from "./features/engines/EnginesView";
 import { FoldersView } from "./features/folders/FoldersView";
+import { OverviewView } from "./features/overview/OverviewView";
 import { ProjectsView } from "./features/projects/ProjectsView";
 import {
   onCreateProgress,
@@ -18,10 +20,11 @@ import {
 import { useCreator } from "./store/creator";
 import { useEngines } from "./store/engines";
 import { useLibrary } from "./store/library";
+import { useNav } from "./store/nav";
 import { useUpdates } from "./store/updates";
 
 export default function App() {
-  const [view, setView] = useState<View>("projects");
+  const view = useNav((state) => state.view);
   const { phase, projects, load, setProgress } = useLibrary();
   const { refresh: refreshEngines, loadProjectEngines, setMeasureProgress } = useEngines();
   const { loadVersion, check: checkForUpdate } = useUpdates();
@@ -92,9 +95,9 @@ export default function App() {
   }, [setProgress]);
 
   return (
-    <div className="flex h-full">
-      <Sidebar view={view} onSelect={setView} />
-      <main className="flex min-w-0 flex-1 flex-col">
+    <div className="flex h-full flex-col">
+      <TopBar />
+      <main className="flex min-h-0 flex-1 flex-col">
         <UpdateNotice />
         <Banners />
         {phase === "loading" && (
@@ -111,12 +114,18 @@ export default function App() {
             </Button>
           </EmptyState>
         )}
-        {phase === "ready" && view === "projects" && <ProjectsView />}
-        {phase === "ready" && view === "create" && <CreateView />}
-        {phase === "ready" && view === "engines" && <EnginesView />}
-        {phase === "ready" && view === "config" && <ConfigView />}
-        {phase === "ready" && view === "folders" && <FoldersView />}
+        {phase === "ready" && (
+          <div key={view} className="enter flex min-h-0 flex-1 flex-col">
+            {view === "overview" && <OverviewView />}
+            {view === "projects" && <ProjectsView />}
+            {view === "create" && <CreateView />}
+            {view === "engines" && <EnginesView />}
+            {view === "config" && <ConfigView />}
+            {view === "folders" && <FoldersView />}
+          </div>
+        )}
       </main>
+      <StatusStrip />
     </div>
   );
 }

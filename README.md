@@ -21,7 +21,7 @@ Needs Rust (stable, MSVC), Node.js, pnpm, Visual Studio C++ build tools and WebV
 
 ```sh
 pnpm install
-pnpm tauri dev     # run the app
+pnpm tauri dev     # run the app (npm run tauri dev also works)
 pnpm build         # typecheck and build the frontend
 pnpm tauri build   # build installers
 cd src-tauri && cargo test

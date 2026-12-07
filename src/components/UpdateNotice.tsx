@@ -76,7 +76,7 @@ export function UpdateNotice() {
 
 function Notice({ tone, children }: { tone: string; children: React.ReactNode }) {
   return (
-    <div className={`flex flex-wrap items-center gap-3 border-b border-line bg-surface px-6 py-2.5 ${tone}`}>
+    <div className={`flex flex-wrap items-center gap-3 card mx-5 mt-3 px-4 py-2.5 ${tone}`}>
       {children}
     </div>
   );

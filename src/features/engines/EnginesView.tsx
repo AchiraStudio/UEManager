@@ -1,14 +1,16 @@
 import { useEffect } from "react";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { ScreenHeader } from "../../components/ScreenHeader";
 import * as api from "../../lib/api";
 import { engineStatusInfo, formatBytes, originLabel, plural, timeAgo } from "../../lib/format";
+import { engineTint } from "../../lib/spectrum";
 import type { Engine } from "../../lib/types";
 import { useEngines } from "../../store/engines";
 import { useLibrary } from "../../store/library";
 import { ToolchainPanel } from "./ToolchainPanel";
 
-function EngineRow({ engine }: { engine: Engine }) {
+function EngineRow({ engine, index }: { engine: Engine; index: number }) {
   const { measuringId, measureProgress, measure, cancelMeasure, reveal, removeEngine } =
     useEngines();
   const report = (error: unknown) => useLibrary.getState().report(String(error));
@@ -17,69 +19,94 @@ function EngineRow({ engine }: { engine: Engine }) {
   const present = engine.status !== "missing";
 
   return (
-    <li className="flex gap-4 px-6 py-3">
-      <span className="w-16 shrink-0 font-mono text-base font-semibold">
+    <li
+      style={{
+        background: engineTint(engine.version ?? "", engine.status === "missing"),
+        "--i": index,
+      } as React.CSSProperties}
+      className="rise flex flex-wrap gap-x-5 gap-y-3 rounded-3xl p-5 text-tint-ink shadow-[var(--shadow-card)]"
+    >
+      <span
+        aria-hidden="true"
+        className="w-24 shrink-0 font-num text-5xl leading-none font-semibold"
+      >
         {engine.version ? engine.version.replace(/\.0$/, "") : "?"}
       </span>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-64">
         <p>
-          <span className="font-semibold">{originLabel[engine.origin]}</span>
-          <span className="text-muted">
+          <span className="text-base font-semibold">{originLabel[engine.origin]}</span>
+          <span className="text-tint-ink/80">
             {engine.custom ? ", added by you" : ""}
             {engine.associationKey ? `, projects call it ${engine.associationKey}` : ""}
           </span>
         </p>
-        <p className="selectable break-all font-mono text-xs text-muted">{engine.path}</p>
-        <p className={status.tone}>{status.label}</p>
+        <p className="selectable break-all font-mono text-xs text-tint-ink/80">{engine.path}</p>
+        <p className="mt-1.5 flex flex-wrap items-center gap-2">
+          <span className="pill">
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${
+                engine.status === "ready"
+                  ? "bg-[#7ff0b4]"
+                  : engine.status === "incomplete"
+                    ? "bg-[#ffc857]"
+                    : "bg-[#ff8a7a]"
+              }`}
+            />
+            {status.label}
+          </span>
+          <span className="text-tint-ink/80" aria-live="polite">
+            {measuring
+              ? measureProgress
+                ? `Counting: ${formatBytes(measureProgress.bytes)} in ${plural(measureProgress.files, "file")} so far`
+                : "Counting files"
+              : engine.sizeBytes !== null
+                ? `${formatBytes(engine.sizeBytes)}, measured ${timeAgo(engine.sizeMeasuredAt, "earlier")}`
+                : "Size not calculated"}
+          </span>
+        </p>
         {engine.problems.map((problem) => (
-          <p key={problem} className="text-muted">
+          <p key={problem} className="mt-1 text-tint-ink/80">
             {problem}
           </p>
         ))}
-        <p className="mt-1 text-muted" aria-live="polite">
-          {measuring
-            ? measureProgress
-              ? `Counting: ${formatBytes(measureProgress.bytes)} in ${plural(measureProgress.files, "file")} so far`
-              : "Counting files"
-            : engine.sizeBytes !== null
-              ? `${formatBytes(engine.sizeBytes)}, measured ${timeAgo(engine.sizeMeasuredAt, "earlier")}`
-              : "Size not calculated"}
-        </p>
       </div>
 
-      <div className="flex shrink-0 flex-wrap content-start justify-end gap-1">
-        {measuring ? (
-          <Button onClick={cancelMeasure}>Stop</Button>
-        ) : (
-          <Button
-            variant="quiet"
-            disabled={!present || measuringId !== null}
-            onClick={() => measure(engine.id)}
-          >
-            {engine.sizeBytes === null ? "Calculate size" : "Recalculate"}
-          </Button>
-        )}
+      <div className="flex w-full flex-wrap items-center gap-2">
         <Button
-          variant="quiet"
+          variant="dark"
           disabled={!engine.editorReady}
           onClick={() => void api.launchEngineTool(engine.id, "editor").catch(report)}
         >
           Start editor
         </Button>
         <Button
-          variant="quiet"
+          variant="glass"
           disabled={!present}
           onClick={() => void api.launchEngineTool(engine.id, "frontend").catch(report)}
         >
           Unreal Frontend
         </Button>
-        <Button variant="quiet" disabled={!present} onClick={() => reveal(engine.id)}>
+        <Button variant="glass" disabled={!present} onClick={() => reveal(engine.id)}>
           Show in file manager
         </Button>
+        {measuring ? (
+          <Button variant="glass" onClick={cancelMeasure}>
+            Stop
+          </Button>
+        ) : (
+          <Button
+            variant="glass"
+            disabled={!present || measuringId !== null}
+            onClick={() => measure(engine.id)}
+          >
+            {engine.sizeBytes === null ? "Calculate size" : "Recalculate"}
+          </Button>
+        )}
         {engine.custom && (
           <Button
-            variant="quiet"
+            variant="glass"
             aria-label={`Remove ${engine.path} from the list`}
             onClick={() => removeEngine(engine.id)}
           >
@@ -111,19 +138,18 @@ export function EnginesView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line px-6 py-3">
-        <h1 className="flex-1 text-base font-semibold">{plural(engines.length, "engine")}</h1>
+      <ScreenHeader title="Engines" sub={plural(engines.length, "engine") + " found"}>
         <Button disabled={refreshing} onClick={refresh}>
           Find engines
         </Button>
         <Button variant="primary" onClick={addEngine}>
           Add an engine folder
         </Button>
-      </div>
+      </ScreenHeader>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {engines.length === 0 ? (
-          <div className="flex flex-col items-start gap-2 px-6 py-8">
+          <div className="card mx-5 mb-4 flex flex-col items-start gap-2 p-7">
             <h2 className="text-lg font-semibold">No engines found</h2>
             <p className="max-w-lg text-muted">
               Engines are found from the registry and the install manifest. A source build that was
@@ -132,9 +158,9 @@ export function EnginesView() {
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-line border-b border-line">
-            {engines.map((engine) => (
-              <EngineRow key={engine.id} engine={engine} />
+          <ul className="grid gap-4 px-5 pb-4 xl:grid-cols-2">
+            {engines.map((engine, index) => (
+              <EngineRow key={engine.id} engine={engine} index={index} />
             ))}
           </ul>
         )}

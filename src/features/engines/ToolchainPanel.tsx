@@ -10,7 +10,7 @@ export function ToolchainPanel() {
   }, [checkToolchain]);
 
   return (
-    <section aria-labelledby="toolchain-heading" className="px-6 py-5">
+    <section aria-labelledby="toolchain-heading" className="card mx-5 mb-5 p-6">
       <h2 id="toolchain-heading" className="text-base font-semibold">
         C++ toolchain
       </h2>
