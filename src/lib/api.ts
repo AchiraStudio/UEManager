@@ -2,12 +2,25 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  AssociationBackup,
+  AssociationPreview,
+  Compatibility,
+  ConfigApplied,
+  ConfigBackup,
+  ConfigChange,
+  ConfigOverview,
+  ConfigPlan,
+  ConfigProfile,
   CreateProgress,
   CreateRequest,
   CreateResult,
   Engine,
+  FilePlan,
+  ImportSummary,
   Project,
   ProjectEngine,
+  ProjectFacts,
+  ProjectSizeProgress,
   ScanProgress,
   ScanRoot,
   ScanSummary,
@@ -40,6 +53,8 @@ export const detectToolchain = () => invoke<Toolchain>("detect_toolchain");
 
 export const listTemplates = (engineId: number) =>
   invoke<TemplateInfo[]>("list_templates", { engineId });
+export const templateMaps = (engineId: number, template: string, custom: boolean) =>
+  invoke<string[]>("template_maps", { engineId, template, custom });
 export const checkNewProject = (name: string, parentDir: string, cpp: boolean) =>
   invoke<string | null>("check_new_project", { name, parentDir, cpp });
 export const createProject = (request: CreateRequest) =>
@@ -51,6 +66,45 @@ export const saveProjectAsTemplate = (projectId: number, displayName: string, de
 export const deleteCustomTemplate = (folder: string) =>
   invoke<void>("delete_custom_template", { folder });
 export const cancelCreate = () => invoke<void>("cancel_create");
+
+export const findCopies = () => invoke<number[][]>("find_copies");
+export const openInIde = (id: number, ide: string) => invoke<void>("open_in_ide", { id, ide });
+export const checkCompatibility = (projectId: number, engineId: number) =>
+  invoke<Compatibility>("check_compatibility", { projectId, engineId });
+export const launchEngineTool = (engineId: number, tool: "editor" | "frontend") =>
+  invoke<void>("launch_engine_tool", { engineId, tool });
+export const previewAssociation = (projectId: number, engineId: number) =>
+  invoke<AssociationPreview>("preview_association", { projectId, engineId });
+export const applyAssociation = (projectId: number, engineId: number) =>
+  invoke<string>("apply_association", { projectId, engineId });
+export const listAssociationBackups = (projectId: number) =>
+  invoke<AssociationBackup[]>("list_association_backups", { projectId });
+export const previewAssociationRestore = (projectId: number, backupId: string) =>
+  invoke<AssociationPreview>("preview_association_restore", { projectId, backupId });
+export const restoreAssociation = (projectId: number, backupId: string) =>
+  invoke<string>("restore_association", { projectId, backupId });
+export const projectFacts = (id: number) => invoke<ProjectFacts>("project_facts", { id });
+export const measureProject = (id: number) => invoke<Project[]>("measure_project", { id });
+export const openSolution = (id: number) => invoke<void>("open_solution", { id });
+export const importRecentProjects = () => invoke<ImportSummary>("import_recent_projects");
+export const listDrives = () => invoke<string[]>("list_drives");
+export const onProjectSizeProgress = (handler: (progress: ProjectSizeProgress) => void) =>
+  listen<ProjectSizeProgress>("project-size-progress", (event) => handler(event.payload));
+
+export const listConfigProfiles = () => invoke<ConfigProfile[]>("list_config_profiles");
+export const configOverview = (id: number) => invoke<ConfigOverview>("config_overview", { id });
+export const previewConfig = (id: number, changes: ConfigChange[]) =>
+  invoke<ConfigPlan>("preview_config", { id, changes });
+export const applyConfig = (id: number, changes: ConfigChange[]) =>
+  invoke<ConfigApplied>("apply_config", { id, changes });
+export const listConfigBackups = (id: number) =>
+  invoke<ConfigBackup[]>("list_config_backups", { id });
+export const previewConfigRestore = (id: number, backupId: string) =>
+  invoke<FilePlan[]>("preview_config_restore", { id, backupId });
+export const deleteConfigBackup = (id: number, backupId: string) =>
+  invoke<void>("delete_config_backup", { id, backupId });
+export const restoreConfig = (id: number, backupId: string) =>
+  invoke<ConfigApplied>("restore_config", { id, backupId });
 
 export const onCreateProgress = (handler: (progress: CreateProgress) => void) =>
   listen<CreateProgress>("create-progress", (event) => handler(event.payload));

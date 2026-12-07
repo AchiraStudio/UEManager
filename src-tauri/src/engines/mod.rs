@@ -3,12 +3,13 @@
 //! Association repair and migration come later (roadmap phases 2 and 11).
 
 pub mod commands;
+mod compat;
 mod discovery;
 mod inspector;
 mod launcher;
 mod repository;
 mod resolve;
-mod size;
+pub(crate) mod size;
 mod target;
 mod toolchain;
 

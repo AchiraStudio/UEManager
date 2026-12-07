@@ -1,22 +1,86 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../components/Button";
-import { canLaunch, engineLabel, kindLabel, statusInfo, timeAgo } from "../../lib/format";
-import type { Project } from "../../lib/types";
+import * as api from "../../lib/api";
+import {
+  canLaunch,
+  engineLabel,
+  formatBytes,
+  kindLabel,
+  plural,
+  statusInfo,
+  timeAgo,
+} from "../../lib/format";
+import type { Compatibility, Project, ProjectFacts } from "../../lib/types";
 import { useEngines } from "../../store/engines";
 import { useLibrary } from "../../store/library";
+import { AssociationRepair } from "./AssociationRepair";
 import { SaveAsTemplate } from "./SaveAsTemplate";
 
 export function ProjectDetail({ project, onBack }: { project: Project; onBack: () => void }) {
-  const { launch, reveal, remove, launchingId } = useLibrary();
+  const {
+    projects,
+    launch,
+    reveal,
+    remove,
+    launchingId,
+    measuringId,
+    sizeProgress,
+    measureSize,
+    cancelMeasure,
+    report,
+    copies: copyGroups,
+  } = useLibrary();
   const status = statusInfo[project.status];
   const { engines, projectEngines, openWith } = useEngines();
   const [chosenId, setChosenId] = useState<number | null>(null);
+
+  const [folder, setFolder] = useState<ProjectFacts | null>(null);
+  // What the folder says is read when a project is shown, and only reads.
+  useEffect(() => {
+    let current = true;
+    setFolder(null);
+    api
+      .projectFacts(project.id)
+      .then((facts) => current && setFolder(facts))
+      .catch(() => current && setFolder(null));
+    return () => {
+      current = false;
+    };
+  }, [project.id]);
+
+  const measuring = measuringId === project.id;
+  const sameName = projects.filter(
+    (other) => other.id !== project.id && other.name.toLowerCase() === project.name.toLowerCase(),
+  );
+  // Copies share the project id Unreal wrote into DefaultGame.ini, which a renamed folder keeps.
+  const copyIds = new Set(
+    copyGroups.filter((group) => group.includes(project.id)).flat().filter((id) => id !== project.id),
+  );
+  const copies = [
+    ...projects.filter((other) => copyIds.has(other.id)),
+    ...sameName.filter((other) => !copyIds.has(other.id)),
+  ];
 
   const resolvedId = projectEngines[project.id] ?? null;
   const resolved = engines.find((e) => e.id === resolvedId);
   const usable = engines.filter((e) => e.editorReady);
   const pickedId = chosenId ?? (resolved?.editorReady ? resolved.id : null) ?? usable[0]?.id ?? null;
   const picked = usable.find((e) => e.id === pickedId);
+
+  // Whether the chosen engine can open this project, asked of the backend each time it changes.
+  const [compat, setCompat] = useState<Compatibility | null>(null);
+  useEffect(() => {
+    setCompat(null);
+    if (!picked) return;
+    let current = true;
+    api
+      .checkCompatibility(project.id, picked.id)
+      .then((result) => current && setCompat(result))
+      .catch(() => current && setCompat(null));
+    return () => {
+      current = false;
+    };
+  }, [project.id, project.engineAssociation, picked?.id]);
 
   const facts: [string, string][] = [
     ["Engine", engineLabel(project.engineAssociation).full],
@@ -26,6 +90,14 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
     ["Category", project.category || "None"],
     ["Descriptor changed", timeAgo(project.modifiedAt, "Unknown")],
     ["Last opened here", timeAgo(project.lastLaunchedAt, "Never")],
+    ...(folder
+      ? ([
+          folder.renderer ? ["Renderer", folder.renderer] : null,
+          folder.graphicsApi ? ["Graphics API", folder.graphicsApi] : null,
+          folder.buildConfiguration ? ["Packaging configuration", folder.buildConfiguration] : null,
+          ["Source control", folder.sourceControl.join(", ") || "None found"],
+        ].filter(Boolean) as [string, string][])
+      : []),
   ];
 
   return (
@@ -62,6 +134,21 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
         <Button disabled={project.status === "missing"} onClick={() => reveal(project.id)}>
           Show in file manager
         </Button>
+        {folder?.ides
+          .filter((ide) => !ide.needsSolution || folder.solution)
+          .map((ide) => (
+            <Button
+              key={ide.id}
+              onClick={() => api.openInIde(project.id, ide.id).catch((e) => report(String(e)))}
+            >
+              Open in {ide.label}
+            </Button>
+          ))}
+        {folder?.solution && (
+          <Button onClick={() => api.openSolution(project.id).catch((e) => report(String(e)))}>
+            Open solution
+          </Button>
+        )}
       </div>
 
       <section aria-labelledby="engine-heading" className="flex flex-col gap-2">
@@ -96,12 +183,26 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
               ))}
             </select>
             <Button
-              disabled={!canLaunch(project) || !picked || launchingId !== null}
+              disabled={
+                !canLaunch(project) || !picked || launchingId !== null || compat?.level === "blocked"
+              }
               onClick={() => picked && openWith(project.id, picked, project.name)}
             >
               Open with this engine
             </Button>
           </div>
+        )}
+        {compat && compat.notes.length > 0 && (
+          <ul aria-label="Compatibility" className="space-y-1">
+            {compat.notes.map((note) => (
+              <li key={note} className={compat.level === "blocked" ? "text-danger" : "text-warn"}>
+                {note}
+              </li>
+            ))}
+          </ul>
+        )}
+        {picked && canLaunch(project) && compat?.level !== "blocked" && (
+          <AssociationRepair project={project} engine={picked} />
         )}
         <p className="text-xs text-muted">
           Opening a project with a newer engine than it was made in makes Unreal ask before it
@@ -117,6 +218,53 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
           </div>
         ))}
       </dl>
+
+      <section aria-labelledby="size-heading" className="flex flex-col gap-2">
+        <h3 id="size-heading" className="font-semibold">
+          Size on disk
+        </h3>
+        <p className="text-muted" aria-live="polite">
+          {measuring
+            ? sizeProgress && sizeProgress.projectId === project.id
+              ? `Counting: ${formatBytes(sizeProgress.bytes)} in ${plural(sizeProgress.files, "file")} so far`
+              : "Counting files"
+            : project.sizeBytes !== null
+              ? `${formatBytes(project.sizeBytes)}, measured ${timeAgo(project.sizeMeasuredAt, "earlier")}`
+              : "Not calculated yet. Counting runs in the background."}
+        </p>
+        {measuring ? (
+          <Button className="self-start" onClick={cancelMeasure}>
+            Stop
+          </Button>
+        ) : (
+          <Button
+            className="self-start"
+            disabled={project.status === "missing" || measuringId !== null}
+            onClick={() => measureSize(project.id)}
+          >
+            {project.sizeBytes === null ? "Calculate size" : "Recalculate"}
+          </Button>
+        )}
+      </section>
+
+      {copies.length > 0 && (
+        <section aria-labelledby="copies-heading" className="flex flex-col gap-1">
+          <h3 id="copies-heading" className="font-semibold text-warn">
+            {copyIds.size > 0 ? "This project has copies" : "Another project has this name"}
+          </h3>
+          <p className="text-muted">
+            {copyIds.size > 0
+              ? `${plural(copyIds.size, "other project")} in the library came from the same project, found by the project id Unreal stores in DefaultGame.ini.`
+              : `${plural(copies.length, "other project")} in the library share the name ${project.name}.`}{" "}
+            Check which one you mean to open.
+          </p>
+          {copies.map((copy) => (
+            <p key={copy.id} className="selectable break-all font-mono text-xs text-muted">
+              {copy.path}
+            </p>
+          ))}
+        </section>
+      )}
 
       <div>
         <p className="text-muted">Location</p>

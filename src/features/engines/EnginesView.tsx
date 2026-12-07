@@ -1,14 +1,17 @@
 import { useEffect } from "react";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import * as api from "../../lib/api";
 import { engineStatusInfo, formatBytes, originLabel, plural, timeAgo } from "../../lib/format";
 import type { Engine } from "../../lib/types";
 import { useEngines } from "../../store/engines";
+import { useLibrary } from "../../store/library";
 import { ToolchainPanel } from "./ToolchainPanel";
 
 function EngineRow({ engine }: { engine: Engine }) {
   const { measuringId, measureProgress, measure, cancelMeasure, reveal, removeEngine } =
     useEngines();
+  const report = (error: unknown) => useLibrary.getState().report(String(error));
   const status = engineStatusInfo[engine.status];
   const measuring = measuringId === engine.id;
   const present = engine.status !== "missing";
@@ -57,6 +60,20 @@ function EngineRow({ engine }: { engine: Engine }) {
             {engine.sizeBytes === null ? "Calculate size" : "Recalculate"}
           </Button>
         )}
+        <Button
+          variant="quiet"
+          disabled={!engine.editorReady}
+          onClick={() => void api.launchEngineTool(engine.id, "editor").catch(report)}
+        >
+          Start editor
+        </Button>
+        <Button
+          variant="quiet"
+          disabled={!present}
+          onClick={() => void api.launchEngineTool(engine.id, "frontend").catch(report)}
+        >
+          Unreal Frontend
+        </Button>
         <Button variant="quiet" disabled={!present} onClick={() => reveal(engine.id)}>
           Show in file manager
         </Button>

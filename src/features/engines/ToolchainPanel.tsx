@@ -55,6 +55,19 @@ export function ToolchainPanel() {
             : `Windows SDK: ${toolchain.windowsSdks.join(", ")}`}
         </p>
       )}
+      {toolchain && toolchain.platformSdks.length > 0 && (
+        <ul className="mt-3 space-y-1">
+          {toolchain.platformSdks.map((sdk) => (
+            <li key={sdk.platform}>
+              <span className="font-semibold">{sdk.platform}</span>{" "}
+              <span className={sdk.found ? "text-muted" : "text-warn"}>
+                {sdk.found ? "Ready. " : "Not ready. "}
+                {sdk.detail}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -255,3 +255,59 @@ pub async fn launch_project_with_engine(
 pub async fn detect_toolchain() -> AppResult<Toolchain> {
     blocking(toolchain::detect).await
 }
+
+/// Whether a project can be opened with an engine, and what to know first.
+#[tauri::command]
+pub async fn check_compatibility(
+    state: State<'_, AppState>,
+    project_id: i64,
+    engine_id: i64,
+) -> AppResult<super::compat::Compatibility> {
+    let project = projects::list(&state.db)
+        .await?
+        .into_iter()
+        .find(|p| p.id == project_id)
+        .ok_or_else(|| AppError::Message("project is no longer in the library".into()))?;
+    let row = repository::get(&state.db, engine_id).await?;
+    let is_cpp = project.kind == "cpp";
+    let association = project.engine_association;
+
+    blocking(move || {
+        let engine = inspector::inspect(Path::new(&row.path))
+            .version
+            .map(|v| v.major_minor());
+        // Visual Studio is only looked for when the answer matters.
+        let cpp_tools = is_cpp.then(|| {
+            toolchain::detect()
+                .visual_studio
+                .iter()
+                .any(|vs| vs.has_cpp_tools)
+        });
+        super::compat::check(&super::compat::Facts {
+            project: crate::config::service::parse_version(&association),
+            project_is_cpp: is_cpp,
+            engine,
+            cpp_tools,
+        })
+    })
+    .await
+}
+
+/// Starts one of an engine's own programs: the editor with no project, or Unreal Frontend.
+#[tauri::command]
+pub async fn launch_engine_tool(
+    state: State<'_, AppState>,
+    engine_id: i64,
+    tool: String,
+) -> AppResult<()> {
+    let row = repository::get(&state.db, engine_id).await?;
+    let root = PathBuf::from(&row.path);
+    let program = match tool.as_str() {
+        "editor" => blocking(move || inspector::inspect(&root).editor)
+            .await?
+            .ok_or_else(|| AppError::Message("this engine has no editor to start".into()))?,
+        "frontend" => root.join("Engine/Binaries/Win64/UnrealFrontend.exe"),
+        _ => return Err(AppError::Message("unknown tool".into())),
+    };
+    blocking(move || launcher::start(&program, None)).await?
+}

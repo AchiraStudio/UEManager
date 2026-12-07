@@ -419,6 +419,9 @@ mod tests {
             ray_tracing: false,
             init_git: false,
             write_readme: false,
+            start_map: None,
+            target_platforms: Vec::new(),
+            perforce: false,
         }
     }
 

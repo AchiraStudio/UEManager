@@ -24,6 +24,8 @@ pub struct Project {
     pub parse_error: Option<String>,
     pub modified_at: Option<i64>,
     pub last_launched_at: Option<i64>,
+    pub size_bytes: Option<i64>,
+    pub size_measured_at: Option<i64>,
     pub status: Status,
 }
 
@@ -72,6 +74,8 @@ fn project_from(row: SqliteRow) -> AppResult<Project> {
         enabled_plugins: row.try_get("enabled_plugins")?,
         modified_at: row.try_get("modified_at")?,
         last_launched_at: row.try_get("last_launched_at")?,
+        size_bytes: row.try_get("size_bytes")?,
+        size_measured_at: row.try_get("size_measured_at")?,
         path,
         engine_association,
         parse_error,
@@ -134,6 +138,15 @@ pub async fn upsert(db: &SqlitePool, projects: &[DetectedProject]) -> AppResult<
         .await?;
     tx.commit().await?;
     Ok((after - before) as usize)
+}
+
+pub async fn set_size(db: &SqlitePool, id: i64, bytes: i64) -> AppResult<()> {
+    sqlx::query("UPDATE projects SET size_bytes = ?, size_measured_at = unixepoch() WHERE id = ?")
+        .bind(bytes)
+        .bind(id)
+        .execute(db)
+        .await?;
+    Ok(())
 }
 
 pub async fn path_of(db: &SqlitePool, id: i64) -> AppResult<String> {

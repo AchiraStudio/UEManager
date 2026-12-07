@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import * as api from "../../lib/api";
-import type { Renderer, TemplateInfo } from "../../lib/types";
+import type { ConfigProfile, Renderer, TemplateInfo } from "../../lib/types";
 import { useCreator } from "../../store/creator";
 import { useEngines } from "../../store/engines";
 import { CreateForm } from "./CreateForm";
@@ -31,6 +31,12 @@ export function CreateView() {
   const [parentDir, setParentDir] = useState(() => localStorage.getItem(LOCATION_KEY) ?? "");
   const [renderer, setRenderer] = useState<Renderer>("deferred");
   const [rayTracing, setRayTracing] = useState(false);
+  const [profiles, setProfiles] = useState<ConfigProfile[]>([]);
+  const [profile, setProfile] = useState("");
+  const [maps, setMaps] = useState<string[]>([]);
+  const [startMap, setStartMap] = useState("");
+  const [platforms, setPlatforms] = useState<string[]>([]);
+  const [perforce, setPerforce] = useState(false);
   const [initGit, setInitGit] = useState(true);
   const [writeReadme, setWriteReadme] = useState(true);
   const [openAfter, setOpenAfter] = useState(true);
@@ -42,6 +48,10 @@ export function CreateView() {
   const cpp = useCpp && template?.cpp != null;
   const folder = template ? (cpp ? template.cpp : (template.blueprint ?? template.cpp)) : null;
   const wantsCpp = folder !== null && folder === template?.cpp;
+
+  useEffect(() => {
+    api.listConfigProfiles().then(setProfiles).catch(() => setProfiles([]));
+  }, []);
 
   useEffect(() => {
     if (!toolchainChecked) void checkToolchain();
@@ -61,6 +71,21 @@ export function CreateView() {
       current = false;
     };
   }, [engine?.id, templatesVersion]);
+
+  // A template's levels are its variants, so they are read again for each template chosen.
+  useEffect(() => {
+    setStartMap("");
+    setMaps([]);
+    if (!engine || !folder) return;
+    let current = true;
+    api
+      .templateMaps(engine.id, folder, template?.custom ?? false)
+      .then((found) => current && setMaps(found))
+      .catch(() => current && setMaps([]));
+    return () => {
+      current = false;
+    };
+  }, [engine?.id, folder, template?.custom]);
 
   // The same rules the backend enforces, asked of it, so they cannot drift apart.
   useEffect(() => {
@@ -116,7 +141,7 @@ export function CreateView() {
   const start = () => {
     if (!engine || !folder) return;
     void create(
-      { engineId: engine.id, template: folder, custom: template?.custom ?? false, name, parentDir, renderer, rayTracing, initGit, writeReadme },
+      { engineId: engine.id, template: folder, custom: template?.custom ?? false, name, parentDir, renderer, rayTracing, initGit, writeReadme, profile: profile || null, startMap: startMap || null, targetPlatforms: platforms, perforce },
       openAfter,
     );
   };
@@ -175,6 +200,16 @@ export function CreateView() {
             onRenderer={setRenderer}
             rayTracing={rayTracing}
             onRayTracing={setRayTracing}
+            maps={maps}
+            startMap={startMap}
+            onStartMap={setStartMap}
+            platforms={platforms}
+            onPlatforms={setPlatforms}
+            perforce={perforce}
+            onPerforce={setPerforce}
+            profiles={profiles}
+            profile={profile}
+            onProfile={setProfile}
             initGit={initGit}
             onInitGit={setInitGit}
             writeReadme={writeReadme}

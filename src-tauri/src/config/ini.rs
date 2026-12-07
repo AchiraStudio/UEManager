@@ -75,6 +75,21 @@ impl IniDoc {
         self.insert(at, entry);
     }
 
+    /// The value of a plain `key=value` entry, trimmed. Unreal lets the last one win.
+    pub fn get(&self, section: &str, key: &str) -> Option<String> {
+        let header = self
+            .lines
+            .iter()
+            .position(|l| is_header(&l.text, section))?;
+        let end = self.section_end(header);
+        self.lines[header + 1..end]
+            .iter()
+            .rev()
+            .find(|l| key_of(&l.text).is_some_and(|k| k.eq_ignore_ascii_case(key)))
+            .and_then(|l| l.text.split_once('='))
+            .map(|(_, value)| value.trim().to_string())
+    }
+
     /// Adds an array entry (`+Key=value`) at the end of its section, unless the same line is
     /// already there. Existing entries are never reordered or changed.
     pub fn add_array(&mut self, section: &str, key: &str, value: &str) {
@@ -237,6 +252,15 @@ mod tests {
         let mut doc = IniDoc::parse("[A]\n+k=1\n;k=2\n");
         doc.set("A", "k", "3");
         assert_eq!(doc.to_text(), "[A]\n+k=1\n;k=2\nk=3\n");
+    }
+
+    #[test]
+    fn reads_the_last_plain_value_of_a_key() {
+        let doc = IniDoc::parse("[A]\nk = 1\n+k=2\nK=3 \n[B]\nk=9\n");
+        assert_eq!(doc.get("a", "k").as_deref(), Some("3"));
+        assert_eq!(doc.get("B", "k").as_deref(), Some("9"));
+        assert_eq!(doc.get("A", "missing"), None);
+        assert_eq!(doc.get("C", "k"), None);
     }
 
     #[test]

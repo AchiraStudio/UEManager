@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import * as api from "../lib/api";
-import type { Project, ScanProgress, ScanRoot, ScanSummary } from "../lib/types";
+import type {
+  Project,
+  ProjectSizeProgress,
+  ScanProgress,
+  ScanRoot,
+  ScanSummary,
+} from "../lib/types";
 
 interface LibraryState {
   projects: Project[];
@@ -13,12 +19,25 @@ interface LibraryState {
   progress: ScanProgress | null;
   summary: ScanSummary | null;
   launchingId: number | null;
+  /** Groups of project ids that came from one project. */
+  copies: number[][];
+  /** When the last scan finished, in milliseconds. Zero before any scan. */
+  lastScanAt: number;
+  /** The project whose size is being counted, with the running total. */
+  measuringId: number | null;
+  sizeProgress: ProjectSizeProgress | null;
 
   load: () => Promise<void>;
   addFolder: () => Promise<void>;
   removeFolder: (id: number) => Promise<void>;
-  scan: () => Promise<void>;
+  /** `quiet` is for automatic scans: the summary shows only when something new was found. */
+  scan: (quiet?: boolean) => Promise<void>;
   cancelScan: () => Promise<void>;
+  measureSize: (id: number) => Promise<void>;
+  cancelMeasure: () => Promise<void>;
+  setSizeProgress: (progress: ProjectSizeProgress) => void;
+  addDrive: (root: string) => Promise<void>;
+  importRecent: () => Promise<void>;
   setProgress: (progress: ScanProgress) => void;
   launch: (project: Project) => Promise<void>;
   reveal: (id: number) => Promise<void>;
@@ -35,6 +54,8 @@ export const useLibrary = create<LibraryState>((set, get) => {
   const refresh = async () => {
     const [projects, roots] = await Promise.all([api.listProjects(), api.listScanRoots()]);
     set({ projects, roots });
+    // Copies are found from each project's files, so a failure only hides that hint.
+    api.findCopies().then((copies) => set({ copies })).catch(() => {});
   };
 
   /** Runs a user action and surfaces its failure in the error banner. */
@@ -57,12 +78,18 @@ export const useLibrary = create<LibraryState>((set, get) => {
     progress: null,
     summary: null,
     launchingId: null,
+    copies: [],
+    lastScanAt: 0,
+    measuringId: null,
+    sizeProgress: null,
 
     load: async () => {
       set({ phase: "loading", error: null });
       try {
         await refresh();
         set({ phase: "ready" });
+        // The saved index is shown at once. Looking for changes follows in the background.
+        if (get().roots.length > 0) void get().scan(true);
       } catch (error) {
         set({ phase: "failed", error: String(error) });
       }
@@ -83,20 +110,54 @@ export const useLibrary = create<LibraryState>((set, get) => {
         await refresh();
       }),
 
-    scan: async () => {
+    scan: async (quiet = false) => {
       if (get().scanning) return;
-      set({ scanning: true, progress: null, summary: null });
+      set({ scanning: true, progress: null, ...(quiet ? {} : { summary: null }) });
       await attempt(async () => {
         const summary = await api.scanProjects();
         await refresh();
-        set({ summary });
+        if (!quiet || summary.added > 0) set({ summary });
       });
-      set({ scanning: false, progress: null });
+      set({ scanning: false, progress: null, lastScanAt: Date.now() });
     },
 
     cancelScan: () => attempt(api.cancelScan),
 
     setProgress: (progress) => set({ progress }),
+
+    measureSize: async (id) => {
+      if (get().measuringId !== null) return;
+      set({ measuringId: id, sizeProgress: null });
+      await attempt(async () => {
+        set({ projects: await api.measureProject(id) });
+      });
+      set({ measuringId: null, sizeProgress: null });
+    },
+
+    cancelMeasure: () => attempt(() => api.cancelMeasure()),
+
+    setSizeProgress: (sizeProgress) => set({ sizeProgress }),
+
+    addDrive: (root) =>
+      attempt(async () => {
+        await api.addScanRoot(root);
+        await refresh();
+        await get().scan();
+      }),
+
+    importRecent: () =>
+      attempt(async () => {
+        const summary = await api.importRecentProjects();
+        await refresh();
+        set({
+          notice:
+            summary.found === 0
+              ? "Unreal Editor has no recently opened projects on this machine."
+              : summary.added === 0
+                ? `Unreal Editor remembers ${summary.found} projects, and all of them are already in the library.`
+                : `Added ${summary.added} of the ${summary.found} projects Unreal Editor remembers.`,
+        });
+      }),
 
     launch: async (project) => {
       if (get().launchingId !== null) return;

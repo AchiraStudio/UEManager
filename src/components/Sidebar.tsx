@@ -1,9 +1,12 @@
-export type View = "projects" | "create" | "engines" | "folders";
+import { useUpdates } from "../store/updates";
+
+export type View = "projects" | "create" | "engines" | "config" | "folders";
 
 const ITEMS: { view: View; label: string }[] = [
   { view: "projects", label: "Projects" },
   { view: "create", label: "Create project" },
   { view: "engines", label: "Engines" },
+  { view: "config", label: "Configuration" },
   { view: "folders", label: "Scan folders" },
 ];
 
@@ -30,6 +33,26 @@ export function Sidebar({ view, onSelect }: { view: View; onSelect: (view: View)
           );
         })}
       </nav>
+      <Version />
     </aside>
+  );
+}
+
+function Version() {
+  const { version, phase, check } = useUpdates();
+  const checking = phase === "checking";
+  return (
+    <div className="mt-auto flex flex-col gap-1 px-3 pb-1 text-xs text-muted">
+      {version && <p className="font-mono">Version {version}</p>}
+      <button
+        type="button"
+        disabled={checking || phase === "downloading"}
+        onClick={() => void check()}
+        className="cursor-pointer self-start text-left underline underline-offset-2 enabled:hover:text-text disabled:cursor-default disabled:no-underline"
+      >
+        {checking ? "Checking for updates" : "Check for updates"}
+      </button>
+      {phase === "current" && <p role="status">You are on the latest version.</p>}
+    </div>
   );
 }

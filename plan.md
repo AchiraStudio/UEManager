@@ -23,10 +23,10 @@ maintenance.
 
 | Phase | Area | Rust module | Priority | State |
 | --- | --- | --- | --- | --- |
-| 1 | Project discovery, library, launching | `projects` | Critical | In progress |
-| 2 | Engine detection and management | `engines` | Critical | In progress |
-| 3 | Project creation wizard | `projects` | Critical | In progress |
-| 4 | INI editor and optimization profiles | `config` | Critical | In progress |
+| 1 | Project discovery, library, launching | `projects` | Critical | Done, items left below |
+| 2 | Engine detection and management | `engines` | Critical | Done, items left below |
+| 3 | Project creation wizard | `projects` | Critical | Done, items left below |
+| 4 | INI editor and optimization profiles | `config` | Critical | Done, items left below |
 | 5 | Project health analyzer | `maintenance` | High | Not started |
 | 6 | Cleaner and backup manager | `maintenance` | High | Not started |
 | 7 | Plugin manager | `plugins` | High | Not started |
@@ -46,6 +46,21 @@ Done:
 - [x] Engine association, C++ or Blueprint, target platforms, enabled plugins
 - [x] Status: unverified, needs attention, broken, missing
 - [x] Open through the `.uproject` association, show in file manager, remove from library
+- [x] Project size, counted in the background with progress and stop, and kept
+- [x] Renderer, graphics API, packaging configuration and source control (Git, Perforce,
+  Subversion), read from the project's own files and left out when a file does not say
+- [x] Projects Unreal Editor remembers opening, imported from each installed editor's settings
+- [x] Whole drives, including external ones, offered as scan folders
+- [x] Projects that share a name are flagged, since they may be copies
+- [x] Open the Visual Studio solution, shown only when one has been generated, and Rider or
+  VS Code when they are installed
+- [x] Copies of one project are recognised by the project id Unreal stores in `DefaultGame.ini`,
+  which a copied folder keeps, as well as by a shared name
+- [x] The library looks for new projects on its own: once at startup and when the window comes
+  back after 15 minutes, quietly, and only reports when something new was found
+- [x] Launching verified. The `.uproject` association resolves to an existing
+  `UnrealVersionSelector.exe`, and a project made by the app opened in a real Unreal Editor 5.9
+  window through the app's own launcher, loaded its default level and stayed responsive
 
 Status meanings: **Healthy** looks valid after inspection, **Needs attention** has missing
 dependencies or configuration issues, **Broken** has a missing engine or invalid structure,
@@ -53,15 +68,8 @@ dependencies or configuration issues, **Broken** has a missing engine or invalid
 
 Left:
 
-- [ ] Verify opening a project on a machine with Unreal installed
-- [ ] Detect all drives, including external drives and custom folders
-- [ ] Project size, calculated in the background
-- [ ] Renderer, rendering API, build configuration, source control
-- [ ] Projects recorded by Epic Games Launcher and recently opened projects
-- [ ] Duplicate project detection, then near-identical copies
-- [ ] Flag missing or invalid project references in the library
-- [ ] Periodic incremental refresh of the index
-- [ ] Open a project in an IDE
+- [ ] Clicking Open in the finished UI was not exercised by hand. The pieces behind it were
+- [ ] Near-copies that were edited apart. A copy is recognised only while it keeps the project id
 
 ## Phase 2: engines
 
@@ -75,13 +83,19 @@ Done:
 - [x] Match each project's `EngineAssociation` to an engine, and say when none matches
 - [x] Open a project with a chosen engine, by running that engine's editor directly
 - [x] Detect Visual Studio, the C++ x64 build tools and Windows SDKs
+- [x] Platform SDKs beyond Windows: Android (SDK, NDK, JDK) and the Linux cross-compile toolchain.
+  Apple platforms need a Mac, so they are not listed
+- [x] Repair a broken association: the `.uproject` change is previewed as a diff, the file is
+  copied first, only the one value changes, and any copy can be restored
+- [x] A compatibility check for a project and an engine: an older engine is blocked, a newer one
+  is a caution that says to copy the project first, and a C++ project without build tools is noted
+- [x] Engine shortcuts: start the editor with no project, and Unreal Frontend
 
 Left:
 
-- [ ] Repair a broken association. This edits the `.uproject`, so it needs a preview and a backup
-- [ ] Platform SDKs beyond Windows
-- [ ] Custom engine build shortcuts and a compatibility checker
-- [ ] Verify launching with a source build, which this machine does not have
+- [ ] Verify launching with a source build. This machine has none
+- [ ] Platform SDK versions are not checked against what each engine expects, only that the
+  pieces exist
 
 Launcher engines and source builds are different kinds. A source build needs a build step and has
 no install manifest entry.
@@ -109,36 +123,63 @@ Done:
   code. A C++ template renames the module through the source, with the redirect Unreal needs for
   its Blueprints, so a common name such as Game is refused. Each project made from a template gets
   its own project id
+- [x] Starting level: a template's levels are listed and one can be chosen, which is how a
+  template's variants are picked. The First Person template ships a level per variant, and each
+  level names its own game mode
+- [x] Target platforms, written to the descriptor, and an empty Content folder for templates
+  without content
+- [x] A Perforce ignore file (`.p4ignore`), with what is left for the person to do
+- [x] A configuration profile can be applied to the new project. It goes through the Phase 4
+  service, so it is backed up and previewable later, and the renderer and ray tracing choices on
+  the form win over it
 - [x] Renaming a C++ module writes the `ActiveGameNameRedirects` that keep Blueprint parent
   classes working, as Unreal Editor does
 
 Left:
 
-- [ ] Template variants, such as the First Person arena shooter
 - [ ] Starter Content. This engine ships no Starter Content pack, so no option is shown
-- [ ] Perforce. A depot cannot be initialised from here, so only Git is offered
-- [ ] Target platform choices, a configuration profile and default maps, once Phase 4 exists
-- [ ] Open a created project in a real editor window. A headless run (`UnrealEditor-Cmd -nullrhi`)
-  initialised a generated project exactly as it did an unmodified copy of Epic's template, and
-  both then crashed on the first tick inside the engine, so that run proves loading but not more
+- [ ] Creating a Perforce depot. A depot cannot be initialised from here
 
 ## Phase 4: configuration center
 
-Done: a line-preserving INI document (`config/ini.rs`) that changes single keys and keeps
-comments, order, line endings and unknown keys. Phase 3 uses it for rendering options.
+Settings live in `DefaultEngine.ini`, `DefaultGame.ini` and `DefaultEditor.ini`. The registry lists 42 settings, and
+each one was checked against Unreal Engine 5.9: the key exists in the engine, the section matches
+Epic's own `Base*.ini` and templates, and the choices match the engine's help text. Anything not
+in the registry is never written.
 
-- Categories: rendering, performance, graphics, memory, physics, audio, networking, packaging.
-- Profiles: Cinematic Quality, Balanced (default), Performance, Development.
-- Settings live in different files (`DefaultEngine.ini`, `DefaultGame.ini`, `DefaultEditor.ini`,
-  `ConsoleVariables.ini`) and depend on the engine version.
-- Apply flow: detect version, read config, find applicable settings, explain each one, show current
-  and proposed values, check compatibility, back up, apply, allow restore.
-- Preserve comments, formatting and unknown keys. A parse and rewrite of the whole file is not
-  acceptable.
-- Include a diff viewer.
-- A settings registry describes each setting: file, section, key, type, valid range, applicable
-  engine versions, an explanation and the profiles that set it. Unknown keys are left alone.
-- Restore returns a file to a previous backup.
+Done:
+
+- [x] A line-preserving INI document (`config/ini.rs`) that changes single keys and keeps
+  comments, order, line endings, the byte order mark and unknown keys
+- [x] A settings registry (`config/registry.rs`): file, section, key, type, valid range, first
+  engine version, whether a restart is needed, engine default where `Base*.ini` states one, and an
+  explanation. Categories: rendering, graphics, performance, memory, physics, audio, networking,
+  packaging
+- [x] Profiles (`config/profiles.rs`): Cinematic Quality, Balanced, Performance, Development.
+  A test checks every profile value against its setting's range and that no profile selects Lumen
+  with distance fields off
+- [x] Current values read from the project, shown with the explanation and a staged new value
+- [x] Compatibility: a setting newer than the project's engine is disabled, and a combination
+  that cannot work (Lumen without distance fields or ray tracing, MSAA without forward shading,
+  substep settings without substepping) is flagged before applying
+- [x] Preview with a line diff of each file. Applying is built from the same preview, so what is
+  shown is what is written, and a file that changed in between stops the write
+- [x] Backup before every write (both files, with a record of which existed), atomic writes, and
+  restore with its own preview. A restore is backed up first, so it can be undone
+- [x] The Configuration Center screen, with profiles, grouped settings, review and backups
+
+- [x] `DefaultEditor.ini` settings, default levels, and a graphics API choice
+- [x] A hardware-aware suggestion: memory and the best graphics card are read, and the suggested
+  profile comes with the reason
+- [x] A warning when Unreal Editor has the project open, since it can overwrite changed files
+- [x] Backups can be deleted, after a confirmation. Phase 6 will add retention rules
+
+Left:
+
+- [ ] `ConsoleVariables.ini` and per-platform files. A project has no `ConsoleVariables.ini` of
+  its own, so cvars go in `[SystemSettings]`, and per-platform settings are not in the registry
+- [ ] Every setting is checked before it is added, so the registry has 42 settings and grows only
+  as each one is verified against the engine
 
 ## Phases 5 and 6: health, cleaning, backups
 
@@ -190,6 +231,25 @@ portable mode, light and custom themes, a community plugin catalog.
 Built once the screens behind it exist, and customizable. Sections: recent projects, installed
 engines, project health, disk usage, recent activity, quick actions, background tasks.
 
+## Releases and updates
+
+- Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a tag such as
+  `v0.2.0` is pushed. It checks that the tag matches the version in `package.json`,
+  `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, runs the tests, builds the Windows
+  installer, signs the update and publishes the release with `latest.json`. A tag containing a
+  dash, such as `v0.2.0-beta.1`, is a pre-release and is not offered to stable installs.
+- `pnpm version:set 0.2.0` sets the version in all three files.
+- The app checks `releases/latest/download/latest.json` once at startup, quietly, and from the
+  sidebar on request. An update is downloaded, verified against the public key in
+  `tauri.conf.json`, installed, and applied after a restart that the person chooses.
+- Two repository secrets are needed: `TAURI_SIGNING_PRIVATE_KEY` (the contents of the private key
+  file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty for the key made here). Losing the
+  private key means installed copies can no longer be updated, so keep a copy.
+- `.github/workflows/ci.yml` runs the frontend build, `cargo fmt --check`, clippy and the tests on
+  every push to `main` and every pull request.
+- The installers are not code signed, so Windows SmartScreen warns on first run. Update packages
+  are signed with the updater key, which is separate.
+
 ## Architecture
 
 ```
@@ -198,7 +258,8 @@ React + TypeScript   UI, state (Zustand), styling (Tailwind)
 Rust + Tauri 2       filesystem, SQLite (SQLx), processes, INI, Git, monitoring
 ```
 
-Tables today: `scan_roots`, `projects`, `engines`. Schema changes go in new files under
+Tables today: `scan_roots`, `projects`, `engines`. Configuration backups are files under the app
+data folder (`config-backups/<project id>/`), not rows. Schema changes go in new files under
 `src-tauri/migrations/`.
 
 Planned additions when their phase needs them: shadcn/ui, Motion, Recharts, a background task

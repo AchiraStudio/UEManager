@@ -8,7 +8,9 @@ use tauri::{AppHandle, Emitter, State};
 
 use super::repository::{self, Project, ScanRoot};
 use super::templates::{self, TemplateInfo};
-use super::{creator, custom_templates, detector, launcher, scanner};
+use super::{
+    association, creator, custom_templates, detector, drives, facts, launcher, recent, scanner,
+};
 use crate::app::{AppError, AppResult, AppState};
 
 const PROGRESS_EVENT: &str = "scan-progress";
@@ -150,6 +152,16 @@ pub struct CreateRequest {
     ray_tracing: bool,
     init_git: bool,
     write_readme: bool,
+    /// A configuration profile to apply once the project exists. The renderer and ray tracing
+    /// choices above win over it.
+    #[serde(default)]
+    profile: Option<String>,
+    #[serde(default)]
+    start_map: Option<String>,
+    #[serde(default)]
+    target_platforms: Vec<String>,
+    #[serde(default)]
+    perforce: bool,
 }
 
 #[derive(Serialize)]
@@ -159,6 +171,28 @@ pub struct CreateResult {
     project_id: Option<i64>,
     path: String,
     warnings: Vec<String>,
+}
+
+/// The levels a template has, which is how its variants are chosen. Each one names its own
+/// game mode, so starting on another level changes how the project plays.
+#[tauri::command]
+pub async fn template_maps(
+    state: State<'_, AppState>,
+    engine_id: i64,
+    template: String,
+    custom: bool,
+) -> AppResult<Vec<String>> {
+    let engine = crate::engines::engine_target(&state.db, engine_id).await?;
+    let source = if custom {
+        custom_templates::templates_dir(&state.data_dir)
+    } else {
+        engine.root.join("Templates")
+    };
+    let dir = templates::resolve(&source, &template)
+        .ok_or_else(|| AppError::Message("that template is no longer available".into()))?;
+    tauri::async_runtime::spawn_blocking(move || crate::config::service::list_maps(&dir))
+        .await
+        .map_err(|e| AppError::Message(format!("background task failed: {e}")))
 }
 
 #[tauri::command]
@@ -184,6 +218,8 @@ pub async fn create_project(
         return Err(AppError::Message(problem));
     }
 
+    let profile = request.profile.clone();
+    let association = engine.association.clone();
     let dest = parent.join(&request.name);
     let descriptor = dest.join(format!("{}.uproject", request.name));
     let spec = creator::Spec {
@@ -201,6 +237,9 @@ pub async fn create_project(
         ray_tracing: request.ray_tracing,
         init_git: request.init_git,
         write_readme: request.write_readme,
+        start_map: request.start_map,
+        target_platforms: request.target_platforms,
+        perforce: request.perforce,
     };
     let cancel = state.cancel_create.clone();
 
@@ -216,7 +255,7 @@ pub async fn create_project(
     .map_err(|e| AppError::Message(format!("creating the project failed: {e}")))??;
 
     let path = dest.to_string_lossy().into_owned();
-    let Some(warnings) = warnings else {
+    let Some(mut warnings) = warnings else {
         return Ok(CreateResult {
             cancelled: true,
             project_id: None,
@@ -229,6 +268,24 @@ pub async fn create_project(
     repository::upsert(&state.db, &[detected]).await?;
     let project_id = repository::id_of(&state.db, &descriptor.to_string_lossy()).await?;
     tracing::info!(%path, "project created");
+
+    if let Some(profile) = profile {
+        let backups = state
+            .data_dir
+            .join("config-backups")
+            .join(project_id.to_string());
+        let project_dir = dest.clone();
+        let outcome = tauri::async_runtime::spawn_blocking(move || {
+            apply_profile(&project_dir, &backups, &association, &profile)
+        })
+        .await
+        .map_err(|e| AppError::Message(format!("background task failed: {e}")))?;
+        if let Err(problem) = outcome {
+            warnings.push(format!(
+                "The project was created, but the profile was not applied: {problem}"
+            ));
+        }
+    }
 
     Ok(CreateResult {
         cancelled: false,
@@ -321,4 +378,339 @@ pub async fn delete_custom_template(state: State<'_, AppState>, folder: String) 
     tauri::async_runtime::spawn_blocking(move || custom_templates::delete(&dir, &folder))
         .await
         .map_err(|e| AppError::Message(format!("background task failed: {e}")))?
+}
+
+const SIZE_EVENT: &str = "project-size-progress";
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ProjectSizeProgress {
+    project_id: i64,
+    bytes: u64,
+    files: u64,
+}
+
+fn project_dir(path: &str) -> AppResult<PathBuf> {
+    let file = PathBuf::from(path);
+    if !file.is_file() {
+        return Err(AppError::Message("the project file is missing".into()));
+    }
+    file.parent()
+        .map(PathBuf::from)
+        .ok_or_else(|| AppError::Message("the project has no folder".into()))
+}
+
+/// Renderer, graphics API, packaging configuration, source control and the solution file, read
+/// from the project folder.
+#[tauri::command]
+pub async fn project_facts(state: State<'_, AppState>, id: i64) -> AppResult<facts::Facts> {
+    let path = repository::path_of(&state.db, id).await?;
+    let dir = project_dir(&path)?;
+    let name = PathBuf::from(&path)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || facts::read(&dir, &name))
+        .await
+        .map_err(|e| AppError::Message(format!("background task failed: {e}")))
+}
+
+/// Counts the project's files off the async runtime, reports progress, and keeps the total.
+#[tauri::command]
+pub async fn measure_project(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: i64,
+) -> AppResult<Vec<Project>> {
+    let _guard = state.begin_measure()?;
+    let path = repository::path_of(&state.db, id).await?;
+    let dir = project_dir(&path)?;
+    let cancel = state.cancel_measure.clone();
+
+    let total = tauri::async_runtime::spawn_blocking(move || {
+        crate::engines::size::measure(&dir, &cancel, |progress| {
+            let payload = ProjectSizeProgress {
+                project_id: id,
+                bytes: progress.bytes,
+                files: progress.files,
+            };
+            if let Err(error) = app.emit(SIZE_EVENT, payload) {
+                tracing::warn!(%error, "could not report size progress");
+            }
+        })
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("background task failed: {e}")))?;
+
+    if let Some(bytes) = total {
+        repository::set_size(&state.db, id, bytes as i64).await?;
+    }
+    repository::list(&state.db).await
+}
+
+/// Opens the project's Visual Studio solution, when one has been generated.
+#[tauri::command]
+pub async fn open_solution(state: State<'_, AppState>, id: i64) -> AppResult<()> {
+    let path = repository::path_of(&state.db, id).await?;
+    let dir = project_dir(&path)?;
+    let name = PathBuf::from(&path)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let solution = dir.join(format!("{name}.sln"));
+    if !solution.is_file() {
+        return Err(AppError::Message(
+            "this project has no solution yet. Generate Visual Studio project files from Unreal \
+             Editor or the project's right-click menu first."
+                .into(),
+        ));
+    }
+    tauri_plugin_opener::open_path(solution, None::<&str>)?;
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportSummary {
+    found: usize,
+    added: usize,
+}
+
+/// Adds the projects Unreal Editor remembers opening. Nothing on disk changes.
+#[tauri::command]
+pub async fn import_recent_projects(state: State<'_, AppState>) -> AppResult<ImportSummary> {
+    let detected = tauri::async_runtime::spawn_blocking(|| {
+        recent::find()
+            .iter()
+            .map(|file| detector::inspect(file))
+            .collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("background task failed: {e}")))?;
+    let added = repository::upsert(&state.db, &detected).await?;
+    Ok(ImportSummary {
+        found: detected.len(),
+        added,
+    })
+}
+
+/// Drive roots that exist, to offer as scan folders.
+#[tauri::command]
+pub fn list_drives() -> Vec<String> {
+    drives::list()
+}
+
+/// The wizard owns these two, so a profile never overrides what was chosen on the form.
+const WIZARD_SETTINGS: [&str; 2] = ["r.ForwardShading", "r.RayTracing"];
+
+fn apply_profile(
+    project: &std::path::Path,
+    backups: &std::path::Path,
+    association: &str,
+    profile_id: &str,
+) -> Result<(), String> {
+    use crate::config::{profiles, service};
+
+    let profile = profiles::PROFILES
+        .iter()
+        .find(|p| p.id == profile_id)
+        .ok_or_else(|| "that profile does not exist".to_string())?;
+    let version = service::parse_version(association);
+    let changes: Vec<service::Change> = profile
+        .values
+        .iter()
+        .filter(|(id, _)| !WIZARD_SETTINGS.contains(id))
+        .map(|(id, value)| service::Change {
+            id: (*id).into(),
+            value: (*value).into(),
+        })
+        .collect();
+    // A new project often already has some of these values. Only write when something differs.
+    if service::preview(project, version, &changes)?
+        .files
+        .is_empty()
+    {
+        return Ok(());
+    }
+    service::apply(project, backups, version, &changes).map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_profile_changes_the_project_but_not_what_the_wizard_owns() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("Config")).unwrap();
+        std::fs::write(
+            dir.path().join("Config/DefaultEngine.ini"),
+            "[/Script/Engine.RendererSettings]\nr.RayTracing=True\nr.ForwardShading=False\n",
+        )
+        .unwrap();
+        let backups = tempfile::tempdir().unwrap();
+
+        apply_profile(dir.path(), backups.path(), "5.9", "performance").unwrap();
+
+        let text = std::fs::read_to_string(dir.path().join("Config/DefaultEngine.ini")).unwrap();
+        // The performance profile turns ray tracing off, but the form chose it on.
+        assert!(text.contains("r.RayTracing=True"));
+        assert!(text.contains("r.ForwardShading=False"));
+        assert!(text.contains("r.DynamicGlobalIlluminationMethod=2"));
+        assert!(text.contains("r.Shadow.Virtual.Enable=0"));
+    }
+
+    #[test]
+    fn an_unknown_profile_is_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let backups = tempfile::tempdir().unwrap();
+        assert!(apply_profile(dir.path(), backups.path(), "5.9", "nope").is_err());
+    }
+}
+
+// Repairing an engine association. Each step shows its change, and every write is backed up.
+
+struct AssociationTarget {
+    file: PathBuf,
+    backups: PathBuf,
+    value: String,
+}
+
+async fn association_target(
+    state: &AppState,
+    project_id: i64,
+    engine_id: Option<i64>,
+) -> AppResult<AssociationTarget> {
+    let file = PathBuf::from(repository::path_of(&state.db, project_id).await?);
+    let value = match engine_id {
+        Some(id) => {
+            crate::engines::engine_target(&state.db, id)
+                .await?
+                .association
+        }
+        None => String::new(),
+    };
+    Ok(AssociationTarget {
+        file,
+        backups: state
+            .data_dir
+            .join("association-backups")
+            .join(project_id.to_string()),
+        value,
+    })
+}
+
+async fn off_runtime<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> AppResult<T> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| AppError::Message(format!("background task failed: {e}")))?
+        .map_err(AppError::Message)
+}
+
+#[tauri::command]
+pub async fn preview_association(
+    state: State<'_, AppState>,
+    project_id: i64,
+    engine_id: i64,
+) -> AppResult<association::Preview> {
+    let t = association_target(&state, project_id, Some(engine_id)).await?;
+    off_runtime(move || association::preview(&t.file, &t.value)).await
+}
+
+/// Backs up the descriptor, points it at the engine, and refreshes the library entry.
+#[tauri::command]
+pub async fn apply_association(
+    state: State<'_, AppState>,
+    project_id: i64,
+    engine_id: i64,
+) -> AppResult<String> {
+    let t = association_target(&state, project_id, Some(engine_id)).await?;
+    let file = t.file.clone();
+    let id = off_runtime(move || association::apply(&t.file, &t.backups, &t.value)).await?;
+    refresh_descriptor(&state, file).await?;
+    Ok(id)
+}
+
+#[tauri::command]
+pub async fn list_association_backups(
+    state: State<'_, AppState>,
+    project_id: i64,
+) -> AppResult<Vec<association::Backup>> {
+    let t = association_target(&state, project_id, None).await?;
+    off_runtime(move || Ok(association::list(&t.backups))).await
+}
+
+#[tauri::command]
+pub async fn preview_association_restore(
+    state: State<'_, AppState>,
+    project_id: i64,
+    backup_id: String,
+) -> AppResult<association::Preview> {
+    let t = association_target(&state, project_id, None).await?;
+    off_runtime(move || association::preview_restore(&t.file, &t.backups, &backup_id)).await
+}
+
+#[tauri::command]
+pub async fn restore_association(
+    state: State<'_, AppState>,
+    project_id: i64,
+    backup_id: String,
+) -> AppResult<String> {
+    let t = association_target(&state, project_id, None).await?;
+    let file = t.file.clone();
+    let id = off_runtime(move || association::restore(&t.file, &t.backups, &backup_id)).await?;
+    refresh_descriptor(&state, file).await?;
+    Ok(id)
+}
+
+/// The library keeps what the descriptor said, so it is read again after a change.
+async fn refresh_descriptor(state: &AppState, file: PathBuf) -> AppResult<()> {
+    let detected = tauri::async_runtime::spawn_blocking(move || detector::inspect(&file))
+        .await
+        .map_err(|e| AppError::Message(format!("background task failed: {e}")))?;
+    repository::upsert(&state.db, &[detected]).await?;
+    Ok(())
+}
+
+/// Groups of library projects that share a project id, which is what a copied folder keeps.
+#[tauri::command]
+pub async fn find_copies(state: State<'_, AppState>) -> AppResult<Vec<Vec<i64>>> {
+    let all = repository::list(&state.db).await?;
+    let found = tauri::async_runtime::spawn_blocking(move || {
+        let mut groups: std::collections::BTreeMap<String, Vec<i64>> = Default::default();
+        for project in all {
+            let Some(dir) = PathBuf::from(&project.path).parent().map(PathBuf::from) else {
+                continue;
+            };
+            if let Some(id) = facts::project_id(&dir) {
+                groups.entry(id).or_default().push(project.id);
+            }
+        }
+        groups
+            .into_values()
+            .filter(|ids| ids.len() > 1)
+            .collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("background task failed: {e}")))?;
+    Ok(found)
+}
+
+/// Opens the project in a code editor that was found on this machine.
+#[tauri::command]
+pub async fn open_in_ide(state: State<'_, AppState>, id: i64, ide: String) -> AppResult<()> {
+    let path = repository::path_of(&state.db, id).await?;
+    let dir = project_dir(&path)?;
+    let name = PathBuf::from(&path)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let solution = dir.join(format!("{name}.sln"));
+    let chosen = super::ide::detect()
+        .into_iter()
+        .find(|candidate| candidate.id == ide)
+        .ok_or_else(|| AppError::Message("that editor was not found on this machine".into()))?;
+    super::ide::open(&chosen, &dir, &solution).map_err(AppError::Message)
 }

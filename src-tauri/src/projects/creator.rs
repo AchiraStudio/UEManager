@@ -26,6 +26,7 @@ const PROGRESS_EVERY_FILES: u64 = 25;
 const PROGRESS_EVERY_BYTES: u64 = 8 << 20;
 
 const RENDERER_SECTION: &str = "/Script/Engine.RendererSettings";
+const GAME_MAPS_SECTION: &str = "/Script/EngineSettings.GameMapsSettings";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,6 +49,38 @@ pub struct Spec {
     pub ray_tracing: bool,
     pub init_git: bool,
     pub write_readme: bool,
+    /// The level the editor opens and the game starts on, as `/Game/Folder/Name.Name`. It must
+    /// be a level the template has, which is how a template's variants are chosen: each one is
+    /// a level that names its own game mode.
+    pub start_map: Option<String>,
+    /// Written to the descriptor's `TargetPlatforms`. Empty keeps the template's own list.
+    pub target_platforms: Vec<String>,
+    /// Writes a `.p4ignore`. A depot cannot be created from here.
+    pub perforce: bool,
+}
+
+/// The names Unreal uses for platforms in a descriptor.
+pub const PLATFORMS: [&str; 5] = ["Windows", "Linux", "Android", "IOS", "Mac"];
+
+/// Refuses a choice that is not in the template or not a platform, before anything is written.
+fn check_choices(spec: &Spec) -> AppResult<()> {
+    if let Some(start) = &spec.start_map
+        && !crate::config::service::list_maps(&spec.template_dir).contains(start)
+    {
+        return Err(AppError::Message(format!(
+            "{start} is not a level in this template"
+        )));
+    }
+    if let Some(bad) = spec
+        .target_platforms
+        .iter()
+        .find(|p| !PLATFORMS.contains(&p.as_str()))
+    {
+        return Err(AppError::Message(format!(
+            "{bad} is not a platform Unreal knows"
+        )));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -379,6 +412,7 @@ fn run(
     on_progress: &mut impl FnMut(Progress),
     created: &mut Created,
 ) -> AppResult<Option<Vec<String>>> {
+    check_choices(spec)?;
     let template_name = spec
         .template_dir
         .file_name()
@@ -432,6 +466,11 @@ fn run(
     }
     on_progress(progress);
 
+    // A template without content still gets the folder, as Unreal Editor's own dialog makes it,
+    // so the editor has something to watch.
+    created
+        .ensure_dir(&spec.dest.join("Content"))
+        .map_err(|e| io_error("could not create the Content folder", e))?;
     write_descriptor(spec, &template_name, created)?;
     let mut warnings = Vec::new();
     apply_settings(spec, &template_name, created, &mut warnings);
@@ -453,6 +492,18 @@ fn run(
         if let Err(problem) = git_init(&spec.dest) {
             warnings.push(format!("Git was not set up: {problem}"));
         }
+    }
+    if spec.perforce {
+        write_extra(
+            created,
+            &spec.dest.join(".p4ignore"),
+            P4IGNORE.as_bytes(),
+            &mut warnings,
+        );
+        warnings.push(
+            "Perforce: .p4ignore was written. UEManager cannot create a depot, so add the              project to yours, and run `p4 set P4IGNORE=.p4ignore` so Perforce reads it."
+                .into(),
+        );
     }
     Ok(Some(warnings))
 }
@@ -490,6 +541,14 @@ fn write_descriptor(spec: &Spec, template_name: &str, created: &mut Created) -> 
     })?;
     descriptor["EngineAssociation"] = serde_json::Value::String(spec.engine_association.clone());
     rename_modules(&mut descriptor, template_name, &spec.name);
+    if !spec.target_platforms.is_empty() {
+        descriptor["TargetPlatforms"] = serde_json::Value::Array(
+            spec.target_platforms
+                .iter()
+                .map(|p| serde_json::Value::String(p.clone()))
+                .collect(),
+        );
+    }
 
     // Unreal writes descriptors with tab indentation.
     let mut out = Vec::new();
@@ -538,7 +597,11 @@ fn apply_settings(
     // Blueprints made from native classes name the module they came from. A renamed module needs
     // a redirect, or those Blueprints lose their parent classes. Unreal Editor writes the same.
     let redirect = templates::is_cpp(&spec.template_dir) && template_name != spec.name;
-    if spec.renderer == Renderer::Deferred && !spec.ray_tracing && !redirect {
+    if spec.renderer == Renderer::Deferred
+        && !spec.ray_tracing
+        && !redirect
+        && spec.start_map.is_none()
+    {
         return;
     }
     let file = spec.dest.join("Config").join("DefaultEngine.ini");
@@ -566,6 +629,10 @@ fn apply_settings(
     if spec.ray_tracing {
         doc.set(RENDERER_SECTION, "r.RayTracing", "True");
         doc.set(RENDERER_SECTION, "r.SkinCache.CompileShaders", "True");
+    }
+    if let Some(map) = &spec.start_map {
+        doc.set(GAME_MAPS_SECTION, "EditorStartupMap", map);
+        doc.set(GAME_MAPS_SECTION, "GameDefaultMap", map);
     }
     if redirect {
         for old in [
@@ -618,6 +685,22 @@ Plugins/*/Intermediate/
 # IDE files
 .vs/
 .idea/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.DotSettings.user
+";
+
+const P4IGNORE: &str = "# Generated by Unreal and the build. Everything here can be regenerated.
+Binaries
+DerivedDataCache
+Intermediate
+Saved
+.vs
+.idea
 *.sln
 *.suo
 *.opensdf
@@ -715,6 +798,9 @@ SharedContentPacks=(MountName=\"Pack\",DetailLevels=(\"High\"))
             ray_tracing: true,
             init_git: false,
             write_readme: true,
+            start_map: None,
+            target_platforms: Vec::new(),
+            perforce: false,
         };
         (root, spec)
     }
@@ -784,6 +870,69 @@ SharedContentPacks=(MountName=\"Pack\",DetailLevels=(\"High\"))
         assert!(spec.dest.join("Content/Map.umap").is_file());
         assert_eq!(read(&spec, "Content/Shared.uasset"), "shared");
         assert!(read(&spec, "README.md").contains("# MyGame"));
+    }
+
+    #[test]
+    fn a_project_always_has_a_content_folder() {
+        let (_root, spec) = fixture();
+        std::fs::remove_dir_all(spec.template_dir.join("Content")).unwrap();
+        create(&spec, &AtomicBool::new(false), |_| {})
+            .unwrap()
+            .unwrap();
+        assert!(spec.dest.join("Content").is_dir());
+    }
+
+    #[test]
+    fn a_start_level_from_the_template_sets_both_default_maps() {
+        let (_root, mut spec) = fixture();
+        std::fs::write(spec.template_dir.join("Content/Variant.umap"), "").unwrap();
+        spec.start_map = Some("/Game/Variant.Variant".into());
+        create(&spec, &AtomicBool::new(false), |_| {})
+            .unwrap()
+            .unwrap();
+        let ini = read(&spec, "Config/DefaultEngine.ini");
+        assert!(ini.contains("[/Script/EngineSettings.GameMapsSettings]"));
+        assert!(ini.contains("EditorStartupMap=/Game/Variant.Variant"));
+        assert!(ini.contains("GameDefaultMap=/Game/Variant.Variant"));
+    }
+
+    #[test]
+    fn a_start_level_the_template_lacks_is_refused_before_anything_is_written() {
+        let (_root, mut spec) = fixture();
+        spec.start_map = Some("/Game/Nope.Nope".into());
+        assert!(create(&spec, &AtomicBool::new(false), |_| {}).is_err());
+        assert!(!spec.dest.exists());
+    }
+
+    #[test]
+    fn target_platforms_go_into_the_descriptor_and_only_real_ones() {
+        let (_root, mut spec) = fixture();
+        spec.target_platforms = vec!["Windows".into(), "Linux".into()];
+        create(&spec, &AtomicBool::new(false), |_| {})
+            .unwrap()
+            .unwrap();
+        let descriptor: serde_json::Value =
+            serde_json::from_str(&read(&spec, "MyGame.uproject")).unwrap();
+        assert_eq!(
+            descriptor["TargetPlatforms"],
+            serde_json::json!(["Windows", "Linux"])
+        );
+
+        let (_other, mut bad) = fixture();
+        bad.target_platforms = vec!["Playstation9".into()];
+        assert!(create(&bad, &AtomicBool::new(false), |_| {}).is_err());
+        assert!(!bad.dest.exists());
+    }
+
+    #[test]
+    fn perforce_writes_an_ignore_file_and_says_what_is_left_to_do() {
+        let (_root, mut spec) = fixture();
+        spec.perforce = true;
+        let warnings = create(&spec, &AtomicBool::new(false), |_| {})
+            .unwrap()
+            .unwrap();
+        assert!(read(&spec, ".p4ignore").contains("Intermediate"));
+        assert!(warnings.iter().any(|w| w.contains("P4IGNORE")));
     }
 
     #[test]

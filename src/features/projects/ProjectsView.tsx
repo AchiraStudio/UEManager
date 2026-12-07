@@ -35,7 +35,7 @@ export function ProjectsView() {
           {plural(roots.length, "folder")} in the scan list. Add another folder under Scan folders,
           or scan again after creating a project.
         </p>
-        <Button variant="primary" disabled={scanning} onClick={scan}>
+        <Button variant="primary" disabled={scanning} onClick={() => scan()}>
           Scan again
         </Button>
       </EmptyState>
@@ -55,7 +55,7 @@ export function ProjectsView() {
             onChange={(e) => setQuery(e.target.value)}
             className="h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-3 placeholder:text-muted"
           />
-          <Button disabled={scanning || roots.length === 0} onClick={scan}>
+          <Button disabled={scanning || roots.length === 0} onClick={() => scan()}>
             Rescan
           </Button>
         </div>

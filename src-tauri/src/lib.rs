@@ -1,4 +1,5 @@
 mod app;
+mod config;
 mod database;
 mod engines;
 mod projects;
@@ -6,7 +7,6 @@ mod projects;
 // Later phases. See plan.md.
 mod automation;
 mod builds;
-mod config;
 mod maintenance;
 mod monitoring;
 mod plugins;
@@ -25,6 +25,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
@@ -43,8 +45,16 @@ pub fn run() {
             projects::commands::launch_project,
             projects::commands::reveal_project,
             projects::commands::remove_project,
+            projects::commands::project_facts,
+            projects::commands::measure_project,
+            projects::commands::open_solution,
+            projects::commands::open_in_ide,
+            projects::commands::find_copies,
+            projects::commands::import_recent_projects,
+            projects::commands::list_drives,
             projects::commands::list_templates,
             projects::commands::check_new_project,
+            projects::commands::template_maps,
             projects::commands::create_project,
             projects::commands::cancel_create,
             projects::commands::check_save_template,
@@ -60,6 +70,21 @@ pub fn run() {
             engines::commands::project_engines,
             engines::commands::launch_project_with_engine,
             engines::commands::detect_toolchain,
+            engines::commands::check_compatibility,
+            engines::commands::launch_engine_tool,
+            projects::commands::preview_association,
+            projects::commands::apply_association,
+            projects::commands::list_association_backups,
+            projects::commands::preview_association_restore,
+            projects::commands::restore_association,
+            config::commands::list_config_profiles,
+            config::commands::config_overview,
+            config::commands::preview_config,
+            config::commands::apply_config,
+            config::commands::list_config_backups,
+            config::commands::preview_config_restore,
+            config::commands::restore_config,
+            config::commands::delete_config_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running UEManager");

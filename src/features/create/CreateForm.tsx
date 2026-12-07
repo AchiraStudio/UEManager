@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import type { Engine, Renderer, TemplateInfo } from "../../lib/types";
+import type { ConfigProfile, Engine, Renderer, TemplateInfo } from "../../lib/types";
 
 interface Props {
   template: TemplateInfo;
@@ -19,6 +19,16 @@ interface Props {
   onRenderer: (value: Renderer) => void;
   rayTracing: boolean;
   onRayTracing: (value: boolean) => void;
+  maps: string[];
+  startMap: string;
+  onStartMap: (map: string) => void;
+  platforms: string[];
+  onPlatforms: (platforms: string[]) => void;
+  perforce: boolean;
+  onPerforce: (value: boolean) => void;
+  profiles: ConfigProfile[];
+  profile: string;
+  onProfile: (id: string) => void;
   initGit: boolean;
   onInitGit: (value: boolean) => void;
   writeReadme: boolean;
@@ -31,6 +41,14 @@ interface Props {
   /** Set for a template the person saved, which can be deleted. */
   onDeleteTemplate: (() => void) | null;
 }
+
+const PLATFORMS: [string, string][] = [
+  ["Windows", "Windows"],
+  ["Linux", "Linux"],
+  ["Android", "Android"],
+  ["IOS", "iOS"],
+  ["Mac", "Mac"],
+];
 
 const field = "h-9 w-full min-w-0 rounded-md border border-line bg-bg px-3 placeholder:text-muted";
 
@@ -234,6 +252,74 @@ export function CreateForm(p: Props) {
         />
       </fieldset>
 
+      {p.maps.length > 1 && (
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Starting level</span>
+          <select
+            value={p.startMap}
+            disabled={p.creating}
+            onChange={(e) => p.onStartMap(e.target.value)}
+            className={field}
+          >
+            <option value="">The template's own</option>
+            {p.maps.map((map) => (
+              <option key={map} value={map}>
+                {map.replace(/^\/Game\//, "").split(".")[0]}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-muted">
+            Some templates ship a level for each variant, and every level sets its own game mode.
+            The editor opens on this level and the game starts on it.
+          </span>
+        </label>
+      )}
+
+      <fieldset className="flex flex-col gap-2" disabled={p.creating}>
+        <legend className="mb-1 font-semibold">Target platforms</legend>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {PLATFORMS.map(([id, label]) => (
+            <Check
+              key={id}
+              label={label}
+              checked={p.platforms.includes(id)}
+              onChange={(on) =>
+                p.onPlatforms(on ? [...p.platforms, id] : p.platforms.filter((x) => x !== id))
+              }
+            />
+          ))}
+        </div>
+        <span className="text-xs text-muted">
+          {p.platforms.length === 0
+            ? "None chosen keeps the template's own list, which is usually every platform."
+            : "Packaging is limited to these."}
+        </span>
+      </fieldset>
+
+      {p.profiles.length > 0 && (
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Configuration profile</span>
+          <select
+            value={p.profile}
+            disabled={p.creating}
+            onChange={(e) => p.onProfile(e.target.value)}
+            className={field}
+          >
+            <option value="">Keep the template's settings</option>
+            {p.profiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.name}, {profile.tagline.toLowerCase()}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-muted">
+            {p.profiles.find((profile) => profile.id === p.profile)?.summary ??
+              "Nothing is changed. You can apply a profile later under Configuration."}
+            {p.profile && " The renderer and ray tracing choices above stay as you set them."}
+          </span>
+        </label>
+      )}
+
       <fieldset className="flex flex-col gap-2" disabled={p.creating}>
         <legend className="mb-1 font-semibold">Also create</legend>
         <Check
@@ -241,6 +327,12 @@ export function CreateForm(p: Props) {
           hint="Skips Binaries, Intermediate, Saved and DerivedDataCache."
           checked={p.initGit}
           onChange={p.onInitGit}
+        />
+        <Check
+          label="Perforce ignore file"
+          hint="Writes a .p4ignore. A depot cannot be created from here."
+          checked={p.perforce}
+          onChange={p.onPerforce}
         />
         <Check label="README.md" checked={p.writeReadme} onChange={p.onWriteReadme} />
         <Check label="Open in Unreal when it is done" checked={p.openAfter} onChange={p.onOpenAfter} />
