@@ -1,4 +1,4 @@
-import type { Project, ProjectKind, Status } from "./types";
+import type { EngineOrigin, EngineStatus, Project, ProjectKind, Status } from "./types";
 
 export interface EngineLabel {
   /** Short form for the fixed-width tag in the list. */
@@ -74,3 +74,26 @@ export function timeAgo(unixSeconds: number | null, fallback: string): string {
 
 export const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
+
+export const originLabel: Record<EngineOrigin, string> = {
+  installed: "Prebuilt install",
+  source: "Source build",
+  unknown: "Unrecognized layout",
+};
+
+export const engineStatusInfo: Record<EngineStatus, { label: string; tone: string }> = {
+  ready: { label: "Ready", tone: "text-muted" },
+  incomplete: { label: "Needs attention", tone: "text-warn" },
+  missing: { label: "Missing", tone: "text-danger" },
+};
+
+export function formatBytes(bytes: number): string {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${unit === 0 ? value : value.toFixed(value >= 100 ? 0 : 1)} ${units[unit]}`;
+}

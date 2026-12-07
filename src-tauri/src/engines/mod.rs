@@ -1,3 +1,12 @@
-//! Engine installation detection, association repair and migration.
+//! Engine installation detection and launching a project with a chosen engine.
 //!
-//! Not implemented yet. Roadmap phase 2 and 11.
+//! Association repair and migration come later (roadmap phases 2 and 11).
+
+pub mod commands;
+mod discovery;
+mod inspector;
+mod launcher;
+mod repository;
+mod resolve;
+mod size;
+mod toolchain;

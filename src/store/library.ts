@@ -23,6 +23,10 @@ interface LibraryState {
   launch: (project: Project) => Promise<void>;
   reveal: (id: number) => Promise<void>;
   remove: (id: number) => Promise<void>;
+  /** Re-reads the saved index, for changes made outside this store. */
+  reload: () => Promise<void>;
+  report: (error: string) => void;
+  announce: (notice: string) => void;
   dismissError: () => void;
   dismissSummary: () => void;
 }
@@ -115,6 +119,9 @@ export const useLibrary = create<LibraryState>((set, get) => {
         await refresh();
       }),
 
+    reload: () => attempt(refresh),
+    report: (error) => set({ error }),
+    announce: (notice) => set({ notice }),
     dismissError: () => set({ error: null }),
     dismissSummary: () => set({ summary: null, notice: null }),
   };

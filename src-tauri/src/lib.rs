@@ -1,12 +1,12 @@
 mod app;
 mod database;
+mod engines;
 mod projects;
 
 // Later phases. See plan.md.
 mod automation;
 mod builds;
 mod config;
-mod engines;
 mod maintenance;
 mod monitoring;
 mod plugins;
@@ -43,6 +43,16 @@ pub fn run() {
             projects::commands::launch_project,
             projects::commands::reveal_project,
             projects::commands::remove_project,
+            engines::commands::list_engines,
+            engines::commands::refresh_engines,
+            engines::commands::add_engine,
+            engines::commands::remove_engine,
+            engines::commands::measure_engine,
+            engines::commands::cancel_measure,
+            engines::commands::reveal_engine,
+            engines::commands::project_engines,
+            engines::commands::launch_project_with_engine,
+            engines::commands::detect_toolchain,
         ])
         .run(tauri::generate_context!())
         .expect("error while running UEManager");

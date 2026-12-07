@@ -144,6 +144,16 @@ pub async fn path_of(db: &SqlitePool, id: i64) -> AppResult<String> {
         .ok_or_else(|| AppError::Message("project is no longer in the library".into()))
 }
 
+/// Each project's id with its `EngineAssociation`, for matching projects to engines.
+pub async fn associations(db: &SqlitePool) -> AppResult<Vec<(i64, String)>> {
+    sqlx::query("SELECT id, engine_association FROM projects")
+        .fetch_all(db)
+        .await?
+        .into_iter()
+        .map(|row| Ok((row.try_get("id")?, row.try_get("engine_association")?)))
+        .collect()
+}
+
 pub async fn mark_launched(db: &SqlitePool, id: i64) -> AppResult<()> {
     sqlx::query("UPDATE projects SET last_launched_at = unixepoch() WHERE id = ?")
         .bind(id)

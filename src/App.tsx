@@ -3,19 +3,39 @@ import { Banners } from "./components/Banners";
 import { Button } from "./components/Button";
 import { EmptyState } from "./components/EmptyState";
 import { Sidebar, type View } from "./components/Sidebar";
+import { EnginesView } from "./features/engines/EnginesView";
 import { FoldersView } from "./features/folders/FoldersView";
 import { ProjectsView } from "./features/projects/ProjectsView";
-import { onScanProgress } from "./lib/api";
+import { onScanProgress, onSizeProgress } from "./lib/api";
+import { useEngines } from "./store/engines";
 import { useLibrary } from "./store/library";
 
 export default function App() {
   const [view, setView] = useState<View>("projects");
-  const { phase, load, setProgress } = useLibrary();
+  const { phase, projects, load, setProgress } = useLibrary();
+  const { refresh: refreshEngines, loadProjectEngines, setMeasureProgress } = useEngines();
 
   // Startup reads the saved index. Disks are only walked when a scan is requested.
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Engines come from the registry and install manifest, which is cheap to read.
+  useEffect(() => {
+    void refreshEngines();
+  }, [refreshEngines]);
+
+  // A scan or removal can change which engine a project resolves to.
+  useEffect(() => {
+    void loadProjectEngines();
+  }, [projects, loadProjectEngines]);
+
+  useEffect(() => {
+    const unlisten = onSizeProgress(setMeasureProgress);
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, [setMeasureProgress]);
 
   useEffect(() => {
     const unlisten = onScanProgress(setProgress);
@@ -43,7 +63,9 @@ export default function App() {
             </Button>
           </EmptyState>
         )}
-        {phase === "ready" && (view === "projects" ? <ProjectsView /> : <FoldersView />)}
+        {phase === "ready" && view === "projects" && <ProjectsView />}
+        {phase === "ready" && view === "engines" && <EnginesView />}
+        {phase === "ready" && view === "folders" && <FoldersView />}
       </main>
     </div>
   );

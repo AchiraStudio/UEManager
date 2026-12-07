@@ -1,11 +1,21 @@
+import { useState } from "react";
 import { Button } from "../../components/Button";
 import { canLaunch, engineLabel, kindLabel, statusInfo, timeAgo } from "../../lib/format";
 import type { Project } from "../../lib/types";
+import { useEngines } from "../../store/engines";
 import { useLibrary } from "../../store/library";
 
 export function ProjectDetail({ project, onBack }: { project: Project; onBack: () => void }) {
   const { launch, reveal, remove, launchingId } = useLibrary();
   const status = statusInfo[project.status];
+  const { engines, projectEngines, openWith } = useEngines();
+  const [chosenId, setChosenId] = useState<number | null>(null);
+
+  const resolvedId = projectEngines[project.id] ?? null;
+  const resolved = engines.find((e) => e.id === resolvedId);
+  const usable = engines.filter((e) => e.editorReady);
+  const pickedId = chosenId ?? (resolved?.editorReady ? resolved.id : null) ?? usable[0]?.id ?? null;
+  const picked = usable.find((e) => e.id === pickedId);
 
   const facts: [string, string][] = [
     ["Engine", engineLabel(project.engineAssociation).full],
@@ -52,6 +62,51 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
           Show in file manager
         </Button>
       </div>
+
+      <section aria-labelledby="engine-heading" className="flex flex-col gap-2">
+        <h3 id="engine-heading" className="font-semibold">
+          Engine
+        </h3>
+        {!project.engineAssociation ? (
+          <p className="text-muted">The project names no engine. Pick one below to open it.</p>
+        ) : resolved ? (
+          <p className="text-muted">
+            Matches Unreal Engine {resolved.version ?? resolved.associationKey ?? "(unknown version)"}
+            {resolved.status === "ready" ? "." : `. ${resolved.problems[0] ?? "It needs attention."}`}
+          </p>
+        ) : (
+          <p className="text-warn">
+            No listed engine matches {engineLabel(project.engineAssociation).full}. Install it, or
+            add its folder under Engines.
+          </p>
+        )}
+        {usable.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <select
+              aria-label="Engine to open this project with"
+              value={pickedId ?? ""}
+              onChange={(e) => setChosenId(Number(e.target.value))}
+              className="h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-2"
+            >
+              {usable.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.version ?? "Unknown version"} ({e.path})
+                </option>
+              ))}
+            </select>
+            <Button
+              disabled={!canLaunch(project) || !picked || launchingId !== null}
+              onClick={() => picked && openWith(project.id, picked, project.name)}
+            >
+              Open with this engine
+            </Button>
+          </div>
+        )}
+        <p className="text-xs text-muted">
+          Opening a project with a newer engine than it was made in makes Unreal ask before it
+          converts anything.
+        </p>
+      </section>
 
       <dl className="divide-y divide-line border-y border-line">
         {facts.map(([term, value]) => (

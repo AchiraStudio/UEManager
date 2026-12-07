@@ -3,5 +3,5 @@
 pub mod commands;
 mod detector;
 mod launcher;
-mod repository;
-mod scanner;
+pub(crate) mod repository;
+pub(crate) mod scanner;

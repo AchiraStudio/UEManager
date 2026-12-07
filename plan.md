@@ -11,6 +11,10 @@ optimizes and launches projects. Built with Tauri 2, Rust, React and TypeScript.
 - Nothing deletes or rewrites a user's file without a preview and a backup.
 - Long work (scans, backups, cleaning, builds) runs off the UI thread and reports progress.
 - Show only what was actually checked. A project is not "healthy" until health is verified.
+- Do not apply random INI tweaks. Every setting says what it does, which engine versions it applies
+  to and which file it belongs in.
+- Scanning is incremental. Keep a local index and refresh it, instead of walking every drive on
+  each start.
 
 The three priorities, in order: project management, configuration intelligence, project
 maintenance.
@@ -20,7 +24,7 @@ maintenance.
 | Phase | Area | Rust module | Priority | State |
 | --- | --- | --- | --- | --- |
 | 1 | Project discovery, library, launching | `projects` | Critical | In progress |
-| 2 | Engine detection and management | `engines` | Critical | Next |
+| 2 | Engine detection and management | `engines` | Critical | In progress |
 | 3 | Project creation wizard | `projects` | Critical | Not started |
 | 4 | INI editor and optimization profiles | `config` | Critical | Not started |
 | 5 | Project health analyzer | `maintenance` | High | Not started |
@@ -43,26 +47,44 @@ Done:
 - [x] Status: unverified, needs attention, broken, missing
 - [x] Open through the `.uproject` association, show in file manager, remove from library
 
+Status meanings: **Healthy** looks valid after inspection, **Needs attention** has missing
+dependencies or configuration issues, **Broken** has a missing engine or invalid structure,
+**Unverified** has not been fully inspected. Until Phase 5 exists, nothing is shown as Healthy.
+
 Left:
 
 - [ ] Verify opening a project on a machine with Unreal installed
-- [ ] Detect all drives
+- [ ] Detect all drives, including external drives and custom folders
 - [ ] Project size, calculated in the background
 - [ ] Renderer, rendering API, build configuration, source control
 - [ ] Projects recorded by Epic Games Launcher and recently opened projects
-- [ ] Duplicate project detection
+- [ ] Duplicate project detection, then near-identical copies
+- [ ] Flag missing or invalid project references in the library
 - [ ] Periodic incremental refresh of the index
 - [ ] Open a project in an IDE
 
 ## Phase 2: engines
 
-- [ ] Find launcher installs and source builds, and add custom locations
-- [ ] Show location, version and size of each engine
-- [ ] Associate projects with engines and repair broken associations
-- [ ] Launch with a chosen engine, without relying on the file association
-- [ ] Report missing engines and installation problems
-- [ ] Detect Visual Studio, C++ toolchains and platform SDKs
+Done:
+
+- [x] Find engines from the install manifest and the registry (installed engines and source
+  builds), without Epic Games Launcher. Stale registry entries on a present drive are dropped.
+- [x] Add an engine folder by hand, remove it again
+- [x] Show version, kind (prebuilt or source build), location and size of each engine
+- [x] Report missing folders, a missing editor, an unbuilt source tree, a missing version file
+- [x] Match each project's `EngineAssociation` to an engine, and say when none matches
+- [x] Open a project with a chosen engine, by running that engine's editor directly
+- [x] Detect Visual Studio, the C++ x64 build tools and Windows SDKs
+
+Left:
+
+- [ ] Repair a broken association. This edits the `.uproject`, so it needs a preview and a backup
+- [ ] Platform SDKs beyond Windows
 - [ ] Custom engine build shortcuts and a compatibility checker
+- [ ] Verify launching with a source build, which this machine does not have
+
+Launcher engines and source builds are different kinds. A source build needs a build step and has
+no install manifest entry.
 
 ## Phase 3: creation wizard
 
@@ -72,7 +94,9 @@ Left:
   rendering, ray tracing, starter content, Git, Perforce or none.
 - Generate folders, `.gitignore`, README and a configuration profile, set default maps, then open
   the project.
-- Custom templates carry a person's own input, weapon, character, material and config setup.
+- Custom templates carry a person's own input, weapon, character, material and config setup, for
+  example a saved "My FPS Template" that new projects start from.
+- Creation must not need Unreal Editor or the Epic Games Launcher.
 
 ## Phase 4: configuration center
 
@@ -85,11 +109,15 @@ Left:
 - Preserve comments, formatting and unknown keys. A parse and rewrite of the whole file is not
   acceptable.
 - Include a diff viewer.
+- A settings registry describes each setting: file, section, key, type, valid range, applicable
+  engine versions, an explanation and the profiles that set it. Unknown keys are left alone.
+- Restore returns a file to a previous backup.
 
 ## Phases 5 and 6: health, cleaning, backups
 
-**Health report** with a score and actions: missing plugins or engine, invalid descriptor, missing
-sources, broken asset references where detectable, bad configuration, missing SDKs, outdated
+**Health report** with a score out of 100, a status and a recommended action per finding. The
+score is only shown once the checks behind it have run. It covers: missing plugins or engine,
+invalid descriptor, missing sources, broken asset references where detectable, bad configuration, missing SDKs, outdated
 settings, oversized or excessive intermediate folders, missing Git LFS, risky plugins.
 
 **Cleaner** with a preview: `Intermediate`, `Saved`, `DerivedDataCache`, `Binaries`, temporary
@@ -125,9 +153,15 @@ approval.
 
 ## Later ideas
 
-Project snapshots, hardware profiles, genre presets, multi-project workspace, engine
-compatibility matrix, storage analyzer, command palette, portable mode, light and custom themes,
-a customizable overview dashboard, a community plugin catalog.
+Project snapshots (configuration, engine association, plugins, metadata), hardware profiles from
+the detected CPU, GPU, RAM and VRAM, genre presets, multi-project workspace (project plus IDE,
+docs and reference folders), engine compatibility matrix, storage analyzer, command palette,
+portable mode, light and custom themes, a community plugin catalog.
+
+## Overview dashboard
+
+Built once the screens behind it exist, and customizable. Sections: recent projects, installed
+engines, project health, disk usage, recent activity, quick actions, background tasks.
 
 ## Architecture
 
@@ -137,14 +171,17 @@ React + TypeScript   UI, state (Zustand), styling (Tailwind)
 Rust + Tauri 2       filesystem, SQLite (SQLx), processes, INI, Git, monitoring
 ```
 
-Tables today: `scan_roots`, `projects`. Schema changes go in new files under
+Tables today: `scan_roots`, `projects`, `engines`. Schema changes go in new files under
 `src-tauri/migrations/`.
 
 Planned additions when their phase needs them: shadcn/ui, Motion, Recharts, a background task
 manager shared by scans, backups, cleaning and builds.
 
-Planned navigation: Overview, Projects, Create Project, Engine Manager, Configuration Center,
-Performance, Plugins, Build and Packaging, Project Health, Storage Cleaner, Backup and Restore,
-Automation, Settings. An entry appears only once its screen works.
+Planned navigation, in three groups. An entry appears only once its screen works.
+
+- Workspace: Overview, Projects, Create Project, Engine Manager.
+- Development: Configuration Center, Performance, Plugins, Build and Packaging.
+- Maintenance: Project Health, Storage Cleaner, Backup and Restore, Automation.
+- Settings sits apart from the groups.
 
 Visual direction is in [DESIGN.md](DESIGN.md).
