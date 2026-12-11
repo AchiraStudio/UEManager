@@ -35,6 +35,7 @@ function RecentMenu() {
         menuClass="bottom-full left-0 mb-2 w-72 text-sm text-text"
         button={
           <>
+            <Icon name="clock" />
             Recent
             <Icon name="down" className="size-3.5" />
           </>

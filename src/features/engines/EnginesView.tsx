@@ -3,13 +3,14 @@ import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import * as api from "../../lib/api";
+import { artStyle } from "../../lib/art";
 import { engineStatusInfo, formatBytes, originLabel, plural, shortVersion, timeAgo } from "../../lib/format";
 import type { Engine } from "../../lib/types";
 import { useEngines } from "../../store/engines";
 import { useLibrary } from "../../store/library";
 import { ToolchainPanel } from "./ToolchainPanel";
 
-function EngineRow({ engine, primary }: { engine: Engine; primary: boolean }) {
+function EngineRow({ engine }: { engine: Engine }) {
   const { measuringId, measureProgress, measure, cancelMeasure, reveal, removeEngine } =
     useEngines();
   const report = (error: unknown) => useLibrary.getState().report(String(error));
@@ -18,41 +19,41 @@ function EngineRow({ engine, primary }: { engine: Engine; primary: boolean }) {
   const present = engine.status !== "missing";
 
   return (
-    <li className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-5 py-5">
-      <h2 className="w-24 shrink-0">
-        <span className="sr-only">Unreal Engine </span>
-        <span className="version text-5xl">{shortVersion(engine.version)}</span>
-      </h2>
-      <div className="min-w-0 flex-1 basis-80">
-        <p>
-          <span className="font-semibold">{originLabel[engine.origin]}</span>
-          <span className="text-muted">
-            {engine.custom ? ", added by you" : ""}
-            {engine.associationKey ? `, projects call it ${engine.associationKey}` : ""}
-          </span>
+    <li className="card flex flex-col overflow-hidden @xl:flex-row">
+      <span aria-hidden="true" className="art h-28 w-full @xl:h-auto @xl:w-48" style={artStyle(engine.version)}>
+        <span className="art-label">{shortVersion(engine.version)}</span>
+      </span>
+      <div className="min-w-0 flex-1 p-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="text-xl font-bold">Unreal Engine {shortVersion(engine.version)}</h2>
+          <span className={`chip ${status.tone}`}>{status.label}</span>
+        </div>
+        <p className="mt-1 text-muted">
+          {originLabel[engine.origin]}
+          {engine.custom ? ", added by you" : ""}
         </p>
-        <p className="selectable mt-0.5 break-all font-mono text-xs text-muted">{engine.path}</p>
-        <p className="mt-1.5 text-muted">
-          <span className={`font-semibold ${status.tone}`}>{status.label}.</span>{" "}
-          <span aria-live="polite">
-            {measuring
-              ? measureProgress
-                ? `Counting: ${formatBytes(measureProgress.bytes)} in ${plural(measureProgress.files, "file")} so far`
-                : "Counting files"
-              : engine.sizeBytes !== null
-                ? `${formatBytes(engine.sizeBytes)}, measured ${timeAgo(engine.sizeMeasuredAt, "earlier")}.`
-                : "Size not calculated."}
-          </span>
+        <p className="selectable path mt-2">{engine.path}</p>
+        <p className="mt-2 text-muted" aria-live="polite">
+          {measuring
+            ? measureProgress
+              ? `Counting: ${formatBytes(measureProgress.bytes)} in ${plural(measureProgress.files, "file")} so far`
+              : "Counting files"
+            : engine.sizeBytes !== null
+              ? `${formatBytes(engine.sizeBytes)} on disk, measured ${timeAgo(engine.sizeMeasuredAt, "earlier")}`
+              : "Size not calculated"}
         </p>
+        {engine.associationKey && (
+          <p className="mt-1 text-xs break-all text-muted">Projects call it {engine.associationKey}</p>
+        )}
         {engine.problems.map((problem) => (
-          <p key={problem} className="mt-1 text-warn">
+          <p key={problem} className="mt-2 text-warn">
             {problem}
           </p>
         ))}
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button
-            variant={primary ? "primary" : "secondary"}
+            variant="primary"
             disabled={!engine.editorReady}
             onClick={() => void api.launchEngineTool(engine.id, "editor").catch(report)}
           >
@@ -64,7 +65,7 @@ function EngineRow({ engine, primary }: { engine: Engine; primary: boolean }) {
           >
             Unreal Frontend
           </Button>
-          <Button variant="quiet" disabled={!present} onClick={() => reveal(engine.id)}>
+          <Button disabled={!present} onClick={() => reveal(engine.id)}>
             Show folder
           </Button>
           {measuring ? (
@@ -119,14 +120,14 @@ export function EnginesView() {
         <Button disabled={refreshing} onClick={refresh}>
           Find engines
         </Button>
-        <Button onClick={addEngine}>
+        <Button variant="primary" onClick={addEngine}>
           Add an engine folder
         </Button>
       </ScreenHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="@container flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 pb-6">
         {engines.length === 0 ? (
-          <div className="flex flex-col items-start gap-2 border-t border-line px-5 py-6">
+          <div className="card flex flex-col items-start gap-2 p-5">
             <h2 className="text-lg font-semibold">No engines found</h2>
             <p className="max-w-lg text-muted">
               Engines are found from the registry and the install manifest. A source build that was
@@ -135,14 +136,9 @@ export function EnginesView() {
             </p>
           </div>
         ) : (
-          <ul>
+          <ul className="flex flex-col gap-3">
             {engines.map((engine) => (
-              <EngineRow
-                key={engine.id}
-                engine={engine}
-                // One orange button: the first editor that can start.
-                primary={engine.id === engines.find((e) => e.editorReady)?.id}
-              />
+              <EngineRow key={engine.id} engine={engine} />
             ))}
           </ul>
         )}

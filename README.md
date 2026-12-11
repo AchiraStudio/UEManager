@@ -26,6 +26,7 @@ the app.
   opened recently.
 - Opens a project with its own engine, or with another one after checking compatibility.
 - Shows size on disk, renderer, source control, and copies of the same project.
+- Selects several at once to calculate their sizes or remove them from the library.
 - Repairs a broken engine association, showing the change first and keeping a backup.
 
 **Engines**

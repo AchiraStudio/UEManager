@@ -18,8 +18,8 @@ import { useLibrary } from "../../store/library";
 import { AssociationRepair } from "./AssociationRepair";
 import { SaveAsTemplate } from "./SaveAsTemplate";
 
-// The panel is one column of sections told apart by a line, not a stack of boxes.
-const SECTION = "flex flex-col gap-2.5 border-t border-line pt-4";
+// Each subject in the panel has its own card, so one block of text never runs into the next.
+const SECTION = "card flex flex-col gap-2.5 p-4";
 
 export function ProjectDetail({ project, onBack }: { project: Project; onBack: () => void }) {
   const {
@@ -106,18 +106,16 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
   ];
 
   return (
-    <div className="flex flex-col gap-5 p-5">
+    <div className="flex flex-col gap-3 p-4">
       <header className="flex flex-col gap-3">
         <Button small onClick={onBack} className="self-start lg:hidden">
           Back to list
         </Button>
 
-        <div className="flex items-start gap-4">
-          <ProjectThumb project={project} className="size-24" />
-          <div className="min-w-0 flex-1">
-            <h2 className="selectable break-words text-xl leading-tight font-semibold">{project.name}</h2>
-            <p className="selectable mt-1 break-all font-mono text-xs text-muted">{project.path}</p>
-          </div>
+        <ProjectThumb project={project} className="h-36 w-full rounded-2xl" />
+        <div className="min-w-0">
+          <h2 className="selectable break-words text-2xl leading-tight font-bold">{project.name}</h2>
+          <p className="selectable path mt-1.5">{project.path}</p>
         </div>
 
         {project.description && (
@@ -165,7 +163,7 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
       </header>
 
         <section aria-labelledby="engine-heading" className={SECTION}>
-          <h3 id="engine-heading" className="font-semibold">
+          <h3 id="engine-heading" className="card-title">
             Engine
           </h3>
           {!project.engineAssociation ? (
@@ -225,21 +223,26 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
           </p>
         </section>
 
-        <dl className="border-t border-line pt-3">
-          {facts.map(([term, value]) => (
-            <div key={term} className="flex justify-between gap-4 py-1">
-              <dt className="text-muted">{term}</dt>
-              <dd className="selectable min-w-0 break-words text-right">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <section aria-labelledby="facts-heading" className="card px-4 pt-3 pb-1">
+          <h3 id="facts-heading" className="card-title pb-1">
+            Details
+          </h3>
+          <dl className="divide-y divide-line">
+            {facts.map(([term, value]) => (
+              <div key={term} className="flex justify-between gap-4 py-2">
+                <dt className="text-muted">{term}</dt>
+                <dd className="selectable min-w-0 break-words text-right font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
         <section
           aria-labelledby="size-heading"
-          className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4"
+          className="card flex flex-wrap items-center gap-x-4 gap-y-2 p-4"
         >
           <div className="min-w-0 flex-1">
-            <h3 id="size-heading" className="font-semibold">
+            <h3 id="size-heading" className="card-title">
               Size on disk
             </h3>
             <p className="text-muted" aria-live="polite">
@@ -266,7 +269,7 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
 
         {copies.length > 0 && (
           <section aria-labelledby="copies-heading" className={SECTION}>
-            <h3 id="copies-heading" className="font-semibold text-warn">
+            <h3 id="copies-heading" className="card-title text-warn">
               {copyIds.size > 0 ? "This project has copies" : "Another project has this name"}
             </h3>
             <p className="text-muted">
@@ -276,19 +279,19 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
               Check which one you mean to open.
             </p>
             {copies.map((copy) => (
-              <p key={copy.id} className="selectable break-all font-mono text-xs text-muted">
+              <p key={copy.id} className="selectable path">
                 {copy.path}
               </p>
             ))}
           </section>
         )}
 
-        <details className="group border-t border-line pt-2">
-          <summary className="flex list-none items-center justify-between rounded-md py-2 font-semibold marker:content-none hover:text-accent">
+        <details className="card group px-4 py-1">
+          <summary className="card-title flex list-none items-center justify-between rounded-md py-2 marker:content-none hover:text-accent">
             More actions
             <Icon name="down" className="size-4 text-muted group-open:rotate-180" />
           </summary>
-          <div className="flex flex-col gap-4 pt-2">
+          <div className="flex flex-col gap-4 pt-2 pb-3">
             <SaveAsTemplate project={project} />
 
             <div className="flex flex-col items-start gap-1">

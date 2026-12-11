@@ -14,7 +14,7 @@ export function ReviewPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader title="Review before applying" showTitle>
+      <ScreenHeader title="Review before applying">
         <Button onClick={closeReview}>Back to settings</Button>
         <Button variant="primary" disabled={busy || !plan || real.length === 0} onClick={apply}>
           Back up and apply

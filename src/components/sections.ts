@@ -1,16 +1,19 @@
 import type { View } from "../store/nav";
+import type { IconName } from "./icons";
 
 export interface Section {
   label: string;
+  icon: IconName;
   /** The first one opens when the section is chosen. */
   views: { view: View; label: string }[];
 }
 
 // Only built features get a navigation entry. The rest are listed in plan.md.
 export const SECTIONS: Section[] = [
-  { label: "Home", views: [{ view: "overview", label: "Home" }] },
+  { label: "Home", icon: "home", views: [{ view: "overview", label: "Home" }] },
   {
     label: "Library",
+    icon: "library",
     views: [
       { view: "projects", label: "Projects" },
       { view: "folders", label: "Scan folders" },
@@ -18,6 +21,7 @@ export const SECTIONS: Section[] = [
   },
   {
     label: "Develop",
+    icon: "code",
     views: [
       { view: "engines", label: "Engines" },
       { view: "create", label: "New project" },

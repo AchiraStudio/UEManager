@@ -1,5 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useEngines } from "../../store/engines";
+
+/** One thing a build needs: its name, whether it is there, and what that means. */
+function Tool({ name, ready, children }: { name: string; ready: boolean; children: ReactNode }) {
+  return (
+    <li className="card flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <h3 className="card-title">{name}</h3>
+        <span className={`chip ${ready ? "text-ok" : "text-warn"}`}>{ready ? "Ready" : "Not ready"}</span>
+      </div>
+      <div className="flex flex-col items-start gap-2 px-4 py-3">{children}</div>
+    </li>
+  );
+}
 
 /** What Unreal needs on this machine to build C++ projects. */
 export function ToolchainPanel() {
@@ -10,61 +23,59 @@ export function ToolchainPanel() {
   }, [checkToolchain]);
 
   return (
-    <section aria-labelledby="toolchain-heading" className="border-t border-line px-5 py-5">
-      <h2 id="toolchain-heading" className="section-title">
+    <section aria-labelledby="toolchain-heading">
+      <h2 id="toolchain-heading" className="text-xl font-bold">
         C++ toolchain
       </h2>
-      <p className="mb-3 text-muted">Only C++ projects need this. Blueprint projects do not.</p>
+      <p className="mt-0.5 mb-3 text-muted">Only C++ projects need this. Blueprint projects do not.</p>
 
       {!toolchainChecked && <p className="text-muted">Checking.</p>}
 
-      {toolchain && !toolchain.installerFound && (
-        <p className="text-warn">
-          Visual Studio was not found. C++ projects need Visual Studio with the Desktop development
-          with C++ workload.
-        </p>
-      )}
-
-      {toolchain && toolchain.installerFound && toolchain.visualStudio.length === 0 && (
-        <p className="text-warn">The Visual Studio installer is present, but nothing is installed.</p>
-      )}
-
-      {toolchain && toolchain.visualStudio.length > 0 && (
-        <ul className="divide-y divide-line border-y border-line">
-          {toolchain.visualStudio.map((vs) => (
-            <li key={vs.path} className="py-2">
+      {toolchain && (
+        <ul className="grid items-start gap-3 @2xl:grid-cols-2">
+          {toolchain.visualStudio.length === 0 && (
+            <Tool name="Visual Studio" ready={false}>
               <p>
-                <span className="font-semibold">{vs.name}</span>{" "}
-                <span className="font-mono text-xs text-muted">{vs.version}</span>
+                {toolchain.installerFound
+                  ? "The Visual Studio installer is present, but nothing is installed."
+                  : "Visual Studio was not found."}
               </p>
-              <p className={vs.hasCppTools ? "text-muted" : "text-warn"}>
+              <p className="text-muted">
+                C++ projects need Visual Studio with the Desktop development with C++ workload.
+              </p>
+            </Tool>
+          )}
+          {toolchain.visualStudio.map((vs) => (
+            <Tool key={vs.path} name={vs.name} ready={vs.hasCppTools}>
+              <p>
                 {vs.hasCppTools
                   ? "C++ x64 build tools installed"
                   : "C++ x64 build tools missing. Add the Desktop development with C++ workload."}
               </p>
-              <p className="selectable break-all font-mono text-xs text-muted">{vs.path}</p>
-            </li>
+              <p className="text-muted">Version {vs.version}</p>
+              <p className="selectable path">{vs.path}</p>
+            </Tool>
           ))}
-        </ul>
-      )}
-
-      {toolchain && (
-        <p className={`mt-3 ${toolchain.windowsSdks.length === 0 ? "text-warn" : "text-muted"}`}>
-          {toolchain.windowsSdks.length === 0
-            ? "No Windows 10 or 11 SDK found."
-            : `Windows SDK: ${toolchain.windowsSdks.join(", ")}`}
-        </p>
-      )}
-      {toolchain && toolchain.platformSdks.length > 0 && (
-        <ul className="mt-3 space-y-1">
+          <Tool name="Windows SDK" ready={toolchain.windowsSdks.length > 0}>
+            {toolchain.windowsSdks.length === 0 ? (
+              <p>No Windows 10 or 11 SDK found.</p>
+            ) : (
+              <>
+                <p>Installed versions</p>
+                <p className="flex flex-wrap gap-1.5">
+                  {toolchain.windowsSdks.map((version) => (
+                    <span key={version} className="selectable path">
+                      {version}
+                    </span>
+                  ))}
+                </p>
+              </>
+            )}
+          </Tool>
           {toolchain.platformSdks.map((sdk) => (
-            <li key={sdk.platform}>
-              <span className="font-semibold">{sdk.platform}</span>{" "}
-              <span className={sdk.found ? "text-muted" : "text-warn"}>
-                {sdk.found ? "Ready. " : "Not ready. "}
-                {sdk.detail}
-              </span>
-            </li>
+            <Tool key={sdk.platform} name={sdk.platform} ready={sdk.found}>
+              <p className="selectable break-words">{sdk.detail}</p>
+            </Tool>
           ))}
         </ul>
       )}

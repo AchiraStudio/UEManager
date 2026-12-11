@@ -1,26 +1,23 @@
 import type { ReactNode } from "react";
 
-/**
- * The toolbar at the top of a screen: one line of context and the actions. The tab above already
- * names the screen, so the heading is only read out unless `showTitle` asks for it.
- */
+/** The top of a screen: its name, one line of context, and the actions. */
 export function ScreenHeader({
   title,
   sub,
-  showTitle = false,
   children,
 }: {
   title: string;
   sub?: ReactNode;
-  showTitle?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
-      <h1 className={showTitle ? "text-lg font-semibold" : "sr-only"}>{title}</h1>
-      {sub && <p className="text-muted">{sub}</p>}
+    <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 px-6 py-4">
+      <div>
+        <h1 className="text-2xl leading-tight font-bold">{title}</h1>
+        {sub && <p className="mt-0.5 text-muted">{sub}</p>}
+      </div>
       {children && (
-        <div className="flex min-h-9 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">{children}</div>
+        <div className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">{children}</div>
       )}
     </header>
   );

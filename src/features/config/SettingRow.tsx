@@ -95,14 +95,14 @@ export function SettingRow({ setting }: { setting: SettingState }) {
 
   return (
     <li
-      className={`grid gap-x-6 gap-y-2 border-l-2 py-4 pr-5 pl-[18px] md:grid-cols-[1fr_16rem] ${
-        changing ? "border-accent bg-accent/10" : "border-transparent"
+      className={`grid gap-x-6 gap-y-2 p-4 md:grid-cols-[1fr_16rem] ${
+        changing ? "bg-accent/10" : ""
       } ${setting.applicable ? "" : "opacity-60"}`}
     >
       <div className="min-w-0">
-        <p className="font-semibold">{setting.label}</p>
-        <p className="mt-0.5 max-w-prose text-muted">{setting.summary}</p>
-        <p className="selectable mt-1 break-all font-mono text-xs text-muted">
+        <h3 className="card-title">{setting.label}</h3>
+        <p className="mt-1 max-w-prose">{setting.summary}</p>
+        <p className="selectable path mt-2">
           {setting.file} / {setting.section} / {setting.key}
         </p>
         {!setting.applicable && (

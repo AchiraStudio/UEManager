@@ -42,6 +42,10 @@ interface Props {
   onDeleteTemplate: (() => void) | null;
 }
 
+const GROUP = "card flex shrink-0 flex-col gap-2 p-4";
+// A floated legend sits inside its card instead of on the border.
+const LEGEND = "card-title float-left mb-2 w-full";
+
 const PLATFORMS: [string, string][] = [
   ["Windows", "Windows"],
   ["Linux", "Linux"],
@@ -146,15 +150,15 @@ export function CreateForm(p: Props) {
         e.preventDefault();
         if (p.ready) p.onCreate();
       }}
-      className="flex w-80 flex-none flex-col gap-5 overflow-y-auto border-l border-line p-5 xl:w-96"
+      className="flex w-80 flex-none flex-col gap-3 overflow-y-auto border-l border-line p-4 xl:w-96"
     >
       <header>
-        <h2 className="text-xl font-semibold">{p.template.displayName}</h2>
+        <h2 className="text-2xl font-bold">{p.template.displayName}</h2>
         <p className="selectable mt-1 text-muted">{p.template.description}</p>
       </header>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-semibold">Engine</span>
+      <label className={GROUP}>
+        <span className="card-title">Engine</span>
         <select
           value={p.engineId}
           disabled={p.creating}
@@ -169,8 +173,8 @@ export function CreateForm(p: Props) {
         </select>
       </label>
 
-      <fieldset className="flex flex-col gap-2" disabled={p.creating}>
-        <legend className="mb-1 font-semibold">Type</legend>
+      <fieldset className={GROUP} disabled={p.creating}>
+        <legend className={LEGEND}>Type</legend>
         <Choice
           name="kind"
           label="Blueprint"
@@ -195,8 +199,8 @@ export function CreateForm(p: Props) {
         )}
       </fieldset>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-semibold">Project name</span>
+      <label className={GROUP}>
+        <span className="card-title">Project name</span>
         <input
           type="text"
           value={p.name}
@@ -208,16 +212,16 @@ export function CreateForm(p: Props) {
           onChange={(e) => p.onName(e.target.value)}
           className="field font-mono"
         />
-        <span id="name-problem" role="status" className="min-h-4 text-xs text-danger">
+        <span id="name-problem" role="status" className="text-xs text-danger empty:hidden">
           {p.problem}
         </span>
       </label>
 
-      <div className="flex flex-col gap-1">
-        <span className="font-semibold">Location</span>
+      <div className={GROUP}>
+        <span className="card-title">Location</span>
         <div className="flex items-center gap-2">
-          <span className="selectable min-w-0 flex-1 break-all font-mono text-xs">
-            {p.parentDir || "No folder chosen"}
+          <span className="min-w-0 flex-1">
+            <span className="selectable path">{p.parentDir || "No folder chosen"}</span>
           </span>
           <Button disabled={p.creating} onClick={p.onChooseLocation}>
             Choose
@@ -226,8 +230,8 @@ export function CreateForm(p: Props) {
         {target && <p className="text-xs text-muted">The project goes in {target}</p>}
       </div>
 
-      <fieldset className="flex flex-col gap-2" disabled={p.creating}>
-        <legend className="mb-1 font-semibold">Rendering</legend>
+      <fieldset className={GROUP} disabled={p.creating}>
+        <legend className={LEGEND}>Rendering</legend>
         <Choice
           name="renderer"
           label="Deferred"
@@ -251,8 +255,8 @@ export function CreateForm(p: Props) {
       </fieldset>
 
       {p.maps.length > 1 && (
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">Starting level</span>
+        <label className={GROUP}>
+          <span className="card-title">Starting level</span>
           <select
             value={p.startMap}
             disabled={p.creating}
@@ -273,8 +277,8 @@ export function CreateForm(p: Props) {
         </label>
       )}
 
-      <fieldset className="flex flex-col gap-2" disabled={p.creating}>
-        <legend className="mb-1 font-semibold">Target platforms</legend>
+      <fieldset className={GROUP} disabled={p.creating}>
+        <legend className={LEGEND}>Target platforms</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {PLATFORMS.map(([id, label]) => (
             <Check
@@ -295,8 +299,8 @@ export function CreateForm(p: Props) {
       </fieldset>
 
       {p.profiles.length > 0 && (
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">Configuration profile</span>
+        <label className={GROUP}>
+          <span className="card-title">Configuration profile</span>
           <select
             value={p.profile}
             disabled={p.creating}
@@ -318,8 +322,8 @@ export function CreateForm(p: Props) {
         </label>
       )}
 
-      <fieldset className="flex flex-col gap-2" disabled={p.creating}>
-        <legend className="mb-1 font-semibold">Also create</legend>
+      <fieldset className={GROUP} disabled={p.creating}>
+        <legend className={LEGEND}>Also create</legend>
         <Check
           label="Git repository with a .gitignore"
           hint="Skips Binaries, Intermediate, Saved and DerivedDataCache."

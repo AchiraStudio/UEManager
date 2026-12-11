@@ -17,7 +17,7 @@ export function TopBar() {
   const current = sectionOf(view);
 
   return (
-    <header data-tauri-drag-region className="flex h-12 shrink-0 items-center gap-1 pl-2">
+    <header data-tauri-drag-region className="flex h-15 shrink-0 items-center gap-1 pl-3">
       <AppMenu />
 
       <button type="button" aria-label="Back" disabled={past.length === 0} onClick={back} className={`${ARROW} ml-1`}>
@@ -27,7 +27,7 @@ export function TopBar() {
         <Icon name="forward" />
       </button>
 
-      <nav aria-label="Main" className="ml-2 flex gap-0.5">
+      <nav aria-label="Main" className="ml-3 flex gap-1">
         {SECTIONS.map((section) => {
           const active = section === current;
           return (
@@ -36,10 +36,11 @@ export function TopBar() {
               type="button"
               aria-current={active ? "true" : undefined}
               onClick={() => go(section.views[0].view)}
-              className={`h-8 rounded-md px-3.5 font-semibold ${
-                active ? "bg-surface text-text" : "text-muted hover:bg-panel hover:text-text"
+              className={`flex h-9 items-center gap-2 rounded-[10px] px-4 text-[0.9375rem] font-semibold ${
+                active ? "bg-surface text-text shadow-[inset_0_0_0_1px_var(--c-line)]" : "text-muted hover:bg-panel hover:text-text"
               }`}
             >
+              <Icon name={section.icon} />
               {section.label}
             </button>
           );
@@ -62,11 +63,11 @@ function AppMenu() {
   return (
     <Menu
       label="UEManager menu"
-      buttonClass="flex h-8 items-center gap-1 rounded-md px-1.5 hover:bg-raised"
+      buttonClass="flex h-10 items-center gap-1.5 rounded-[10px] px-1.5 hover:bg-raised"
       menuClass="top-full left-0 mt-1"
       button={
         <>
-          <Mark className="size-5" />
+          <Mark className="size-8" />
           <Icon name="down" className="size-3.5 text-muted" />
         </>
       }

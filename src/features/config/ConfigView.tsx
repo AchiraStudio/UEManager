@@ -86,15 +86,15 @@ export function ConfigView() {
         </Button>
       </ScreenHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto border-t border-line">
+      <div className="@container flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 pb-6">
         {loading && (
-          <p role="status" className="px-5 py-4 text-muted">
+          <p role="status" className="text-muted">
             Reading the project's Config folder.
           </p>
         )}
 
         {done && (
-          <p role="status" className="border-b border-line px-5 py-3 text-accent">
+          <p role="status" className="card px-4 py-3 text-accent">
             {done}
           </p>
         )}
@@ -102,14 +102,14 @@ export function ConfigView() {
         {overview && (
           <>
             {overview.editorOpen && (
-              <p role="status" className="border-b border-line px-5 py-3 text-warn">
+              <p role="status" className="card px-4 py-3 text-warn">
                 Unreal Editor has this project open. It can overwrite changed files when it saves,
                 so close it before applying.
               </p>
             )}
 
-            <section aria-labelledby="profiles-heading" className="px-5 pt-5 pb-2">
-              <h2 id="profiles-heading" className="text-lg font-semibold">
+            <section aria-labelledby="profiles-heading">
+              <h2 id="profiles-heading" className="text-xl font-bold">
                 Profiles
               </h2>
               <p className="mt-1 max-w-prose text-muted">
@@ -117,28 +117,25 @@ export function ConfigView() {
                 the change, and you can adjust any value first.
               </p>
               <p className="mt-2 max-w-prose text-muted">{overview.recommendation.reason}</p>
-              <ul className="mt-3 divide-y divide-line">
+              <ul className="mt-3 grid gap-3 @2xl:grid-cols-3">
                 {overview.profiles.map((profile) => {
                   const loaded = profileName === profile.name;
                   return (
-                    <li key={profile.id} className="flex items-center gap-4 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="font-semibold">{profile.name}</span>
-                          <span className="text-muted">{profile.tagline}</span>
-                          {profile.id === overview.recommendation.profileId && (
-                            <span className="text-xs font-semibold text-accent">
-                              Suggested for this machine
-                            </span>
-                          )}
-                        </p>
-                        <p className="mt-0.5 max-w-prose text-xs text-muted">{profile.summary}</p>
-                      </div>
+                    <li
+                      key={profile.id}
+                      className={`card flex flex-col items-start gap-2 p-4 ${loaded ? "border-accent" : ""}`}
+                    >
+                      <h3 className="card-title">{profile.name}</h3>
+                      <p className="font-semibold">{profile.tagline}</p>
+                      <p className="flex-1 text-muted">{profile.summary}</p>
+                      {profile.id === overview.recommendation.profileId && (
+                        <span className="chip text-accent">Suggested for this machine</span>
+                      )}
                       <Button
                         aria-label={`Use the ${profile.name} profile`}
                         aria-pressed={loaded}
                         onClick={() => stageProfile(profile)}
-                        className="w-24"
+                        className="mt-1 w-full"
                       >
                         {loaded ? "Loaded" : "Use"}
                       </Button>
@@ -164,11 +161,11 @@ export function ConfigView() {
               const group = settings.filter((s) => s.category === category);
               if (group.length === 0) return null;
               return (
-                <section key={category} aria-labelledby={`cat-${category}`} className="border-t border-line">
-                  <h2 id={`cat-${category}`} className="px-5 pt-5 pb-1 text-lg font-semibold">
+                <section key={category} aria-labelledby={`cat-${category}`}>
+                  <h2 id={`cat-${category}`} className="mb-3 text-xl font-bold">
                     {categoryLabel[category]}
                   </h2>
-                  <ul className="divide-y divide-line">
+                  <ul className="card divide-y divide-line overflow-hidden">
                     {group.map((setting) => (
                       <SettingRow key={setting.id} setting={setting} />
                     ))}

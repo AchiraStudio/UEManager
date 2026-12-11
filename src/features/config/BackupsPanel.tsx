@@ -12,8 +12,8 @@ export function BackupsPanel() {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
-    <section aria-labelledby="backups-heading" className="border-t border-line p-5">
-      <h2 id="backups-heading" className="text-lg font-semibold">
+    <section aria-labelledby="backups-heading">
+      <h2 id="backups-heading" className="text-xl font-bold">
         Backups
       </h2>
       <p className="mt-1 max-w-prose text-muted">
@@ -24,11 +24,11 @@ export function BackupsPanel() {
       {backups.length === 0 ? (
         <p className="mt-3 text-muted">No backups yet. One is made the first time you apply.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-line border-y border-line">
+        <ul className="card mt-3 divide-y divide-line">
           {backups.map((backup) => {
             const open = restorePreview?.backupId === backup.id;
             return (
-              <li key={backup.id} className="py-2.5">
+              <li key={backup.id} className="p-4">
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">

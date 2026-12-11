@@ -7,6 +7,7 @@
   --color-bg: var(--c-bg);
   --color-panel: var(--c-panel);
   --color-surface: var(--c-surface);
+  --color-well: var(--c-well);
   --color-raised: var(--c-raised);
   --color-hover: var(--c-hover);
   --color-line: var(--c-line);
@@ -17,6 +18,7 @@
   --color-on-primary: var(--c-on-primary);
   --color-warn: var(--c-warn);
   --color-danger: var(--c-danger);
+  --color-ok: var(--c-ok);
 
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui,
@@ -26,41 +28,44 @@
 }
 
 @layer base {
-  /* Dark is the default: a tool that sits beside Unreal Editor, which is dark. Neutral graphite
-     lets project screenshots be the only colourful thing, apart from one orange. */
+  /* Dark is the default: a tool that sits beside Unreal Editor, which is dark. Three steps of
+     grey (window, panel, card) keep each block of content apart, and blue marks what to press. */
   :root {
     color-scheme: dark;
-    --c-bg: #0e0e0f;
-    --c-panel: #161618;
-    --c-surface: #1d1d20;
-    --c-raised: #252529;
-    --c-hover: #313136;
-    --c-line: #2b2b30;
-    --c-text: #ececee;
-    --c-muted: #a3a3aa;
-    --c-accent: #f7941d;
-    --c-primary: #f7941d;
-    --c-on-primary: #1b0f02;
-    --c-warn: #e5cb62;
-    --c-danger: #ff8f87;
+    --c-bg: #101014;
+    --c-panel: #151519;
+    --c-surface: #212127;
+    --c-well: #141418;
+    --c-raised: #2e2e35;
+    --c-hover: #3a3a42;
+    --c-line: #33333b;
+    --c-text: #f5f5f6;
+    --c-muted: #b2b2ba;
+    --c-accent: #2cbcff;
+    --c-primary: #2cbcff;
+    --c-on-primary: #07131b;
+    --c-ok: #5fdc9a;
+    --c-warn: #f2c15c;
+    --c-danger: #ff8f84;
   }
 
-  /* Light: the same layout on warm grey. The orange darkens where it is used as text or a line. */
   :root[data-theme="light"] {
     color-scheme: light;
-    --c-bg: #e6e5e2;
-    --c-panel: #f5f4f2;
+    --c-bg: #e4e4e8;
+    --c-panel: #f2f2f5;
     --c-surface: #ffffff;
-    --c-raised: #e9e8e5;
-    --c-hover: #dddcd8;
-    --c-line: #d8d6d1;
-    --c-text: #18181b;
-    --c-muted: #535359;
-    --c-accent: #9c5300;
-    --c-primary: #f7941d;
-    --c-on-primary: #1b0f02;
-    --c-warn: #6d5600;
-    --c-danger: #ae221b;
+    --c-well: #f0f0f4;
+    --c-raised: #e6e6ea;
+    --c-hover: #d9d9df;
+    --c-line: #d6d6dd;
+    --c-text: #151519;
+    --c-muted: #50505a;
+    --c-accent: #006ca8;
+    --c-primary: #006ca8;
+    --c-on-primary: #ffffff;
+    --c-ok: #0f6b3a;
+    --c-warn: #7d4b00;
+    --c-danger: #b42318;
   }
 
   html,
@@ -118,27 +123,89 @@
   }
 }
 
-/* Radius has three steps: 4 for labels, 6 for controls and pictures, 10 for panels. */
+/* Radius: 8 for small controls, 10 for controls and pictures, 16 for panels and cards. */
 @layer components {
   .panel {
     background: var(--c-panel);
     border: 1px solid var(--c-line);
-    border-radius: 10px;
+    border-radius: 16px;
   }
 
-  /* A boxed group, used only where content has to be set apart: forms, messages, reviews. */
+  /* One block of content: a project, an engine, a tool, a group of facts. */
   .card {
     background: var(--c-surface);
     border: 1px solid var(--c-line);
-    border-radius: 10px;
+    border-radius: 16px;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  /* A file path, set into the card so it never reads as a sentence. */
+  .path {
+    display: inline-block;
+    max-width: 100%;
+    border-radius: 6px;
+    background: var(--c-well);
+    padding: 0.1875rem 0.5rem;
+    color: var(--c-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    word-break: break-all;
+  }
+
+  /* A state, tinted with its own colour. The text colour class chooses the state. */
+  .chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    border-radius: 999px;
+    background: color-mix(in oklab, currentColor 14%, transparent);
+    padding: 0 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.375rem;
+    white-space: nowrap;
+  }
+
+  /* The tile for anything without a screenshot: a field of colour, set by --art, with the engine
+     version large on it. */
+  .art {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    overflow: hidden;
+    container-type: size;
+    color: #fff;
+    background:
+      radial-gradient(120% 90% at 85% 8%, #ffffff3d, transparent 45%),
+      radial-gradient(90% 90% at 8% 100%, color-mix(in oklab, var(--art) 40%, #7b2cff), transparent 70%),
+      linear-gradient(150deg, color-mix(in oklab, var(--art) 88%, #0b0b14), color-mix(in oklab, var(--art) 22%, #0b0b14) 85%);
+  }
+  .art::before {
+    content: "";
+    position: absolute;
+    inset: -40% 52% -40% 24%;
+    transform: rotate(28deg);
+    background: #ffffff14;
+  }
+  .art-label {
+    position: relative;
+    font-family: var(--font-num);
+    font-size: min(44cqh, 30cqw);
+    font-weight: 700;
+    text-shadow: 0 2px 12px #00000099;
   }
 
   .field {
-    height: 2.25rem;
+    height: 2.5rem;
     width: 100%;
     min-width: 0;
     border: 1px solid var(--c-line);
-    border-radius: 6px;
+    border-radius: 10px;
     background: var(--c-surface);
     padding-inline: 0.75rem;
   }
@@ -163,14 +230,14 @@
 
   .btn {
     display: inline-flex;
-    height: 2.25rem;
+    height: 2.5rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     border: 1px solid transparent;
-    border-radius: 6px;
-    padding-inline: 0.9375rem;
+    border-radius: 10px;
+    padding-inline: 1.125rem;
     font-weight: 600;
     white-space: nowrap;
     transition: background-color 100ms;
@@ -189,7 +256,7 @@
   .btn-primary:hover:enabled {
     background: color-mix(in oklab, var(--c-primary) 82%, white);
   }
-  /* A faded orange reads as brown, so an unavailable main action goes neutral. */
+  /* An unavailable main action goes neutral, so it does not invite a click. */
   .btn-primary:disabled {
     color: var(--c-muted);
     background: var(--c-raised);
@@ -213,8 +280,9 @@
   }
 
   .btn-sm {
-    height: 1.75rem;
-    padding-inline: 0.625rem;
+    height: 2rem;
+    border-radius: 8px;
+    padding-inline: 0.75rem;
     font-size: 0.8125rem;
   }
   .btn-lg {
@@ -223,21 +291,25 @@
     font-size: 0.9375rem;
   }
 
-  /* Tabs inside a panel: plain words, with an orange line under the current one. */
+  /* Tabs inside a panel, with a blue line under the current one. */
   .tab {
     position: relative;
     display: inline-flex;
     height: 2.75rem;
     align-items: center;
+    gap: 0.5rem;
     color: var(--c-muted);
+    font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
   }
   .tab:hover,
-  .tab[aria-current="page"] {
+  .tab[aria-current="page"],
+  .tab[aria-pressed="true"] {
     color: var(--c-text);
   }
-  .tab[aria-current="page"]::after {
+  .tab[aria-current="page"]::after,
+  .tab[aria-pressed="true"]::after {
     content: "";
     position: absolute;
     inset: auto 0 -1px;
@@ -320,9 +392,7 @@
     flex-shrink: 0;
     place-items: center;
     overflow: hidden;
-    border-radius: 6px;
-    background: var(--c-raised);
-    color: var(--c-muted);
+    border-radius: 10px;
     container-type: size;
   }
   .thumb img {
@@ -330,13 +400,9 @@
     height: 100%;
     object-fit: cover;
   }
-  .thumb .version {
-    font-size: min(42cqh, 30cqw);
-  }
-
   .section-title {
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 1.0625rem;
+    font-weight: 700;
   }
 
   /* One quick fade when a screen changes, so it is clear that it did. */

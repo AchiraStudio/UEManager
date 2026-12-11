@@ -95,7 +95,7 @@ export const originLabel: Record<EngineOrigin, string> = {
 };
 
 export const engineStatusInfo: Record<EngineStatus, { label: string; tone: string }> = {
-  ready: { label: "Ready", tone: "text-muted" },
+  ready: { label: "Ready", tone: "text-ok" },
   incomplete: { label: "Needs attention", tone: "text-warn" },
   missing: { label: "Missing", tone: "text-danger" },
 };

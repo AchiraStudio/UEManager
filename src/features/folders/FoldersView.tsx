@@ -17,7 +17,7 @@ export function FoldersView() {
   const free = drives.filter((drive) => !listed.has(drive.toLowerCase()));
 
   const extras = (nested: boolean) => (
-    <div className={nested ? "mt-4" : "border-t border-line px-5 py-5"}>
+    <div className={nested ? "mt-4" : "card p-5"}>
       <h2 className="section-title">Find more</h2>
       <p className="mt-1 max-w-prose text-muted">
         Unreal Editor remembers the projects it opened, wherever they are. Adding a whole drive
@@ -67,13 +67,18 @@ export function FoldersView() {
         </Button>
       </ScreenHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <ul className="border-t border-line">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
+        <section aria-labelledby="roots-heading">
+          <h2 id="roots-heading" className="section-title mb-3">
+            Folders being searched
+          </h2>
+          <ul className="card divide-y divide-line">
           {roots.map((root) => (
-            <li key={root.id} className="flex items-center gap-4 border-b border-line py-2 pr-3 pl-5">
-              <span className="selectable min-w-0 flex-1 break-all font-mono text-xs">{root.path}</span>
+            <li key={root.id} className="flex items-center gap-4 px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="selectable path">{root.path}</span>
+              </span>
               <Button
-                variant="quiet"
                 aria-label={`Remove ${root.path} from scan folders`}
                 disabled={scanning}
                 onClick={() => removeFolder(root.id)}
@@ -82,11 +87,12 @@ export function FoldersView() {
               </Button>
             </li>
           ))}
-        </ul>
-        <p className="max-w-prose px-5 py-3 text-xs text-muted">
-          Engine installs, templates and caches are skipped while scanning. Removing a folder stops
-          future scans of it. Projects already found stay in the library.
-        </p>
+          </ul>
+          <p className="mt-2 max-w-prose text-xs text-muted">
+            Engine installs, templates and caches are skipped while scanning. Removing a folder
+            stops future scans of it. Projects already found stay in the library.
+          </p>
+        </section>
         {extras(false)}
       </div>
     </div>

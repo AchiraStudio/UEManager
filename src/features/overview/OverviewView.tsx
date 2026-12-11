@@ -1,5 +1,7 @@
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { Icon } from "../../components/icons";
+import { ScreenHeader } from "../../components/ScreenHeader";
 import { ProjectThumb } from "../../components/Thumb";
 import {
   canLaunch,
@@ -8,15 +10,55 @@ import {
   plural,
   statusInfo,
   timeAgo,
-  versionMark,
 } from "../../lib/format";
+import type { Project } from "../../lib/types";
 import { useLibrary } from "../../store/library";
 import { useNav } from "../../store/nav";
 import { ProjectRow } from "../projects/ProjectRow";
 
+/** One of the projects you were last in, large enough to recognise. */
+function ProjectCard({ project }: { project: Project }) {
+  const { launch, reveal, launchingId } = useLibrary();
+  const showProject = useNav((state) => state.showProject);
+  const when =
+    project.lastLaunchedAt !== null
+      ? `Opened ${timeAgo(project.lastLaunchedAt, "earlier")}`
+      : `Changed ${timeAgo(project.modifiedAt, "earlier")}`;
+
+  return (
+    <li className="card flex flex-col overflow-hidden @xl:flex-row">
+      <ProjectThumb project={project} className="h-40 w-full rounded-none @xl:h-auto @xl:w-56" />
+      <div className="min-w-0 flex-1 p-5">
+        <h3 className="truncate text-xl font-bold">{project.name}</h3>
+        <p className="mt-1.5 text-muted">
+          {project.kind !== "unknown" ? `${kindLabel[project.kind]} project, ` : ""}
+          {engineLabel(project.engineAssociation).full}. {when}.
+        </p>
+        <p className="selectable path mt-2">{project.path}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button
+            variant="primary"
+            aria-label={`Open ${project.name} in Unreal`}
+            disabled={launchingId !== null}
+            onClick={() => void launch(project)}
+          >
+            {launchingId === project.id ? "Opening" : "Open in Unreal"}
+          </Button>
+          <Button aria-label={`Details of ${project.name}`} onClick={() => showProject(project.id)}>
+            Details
+          </Button>
+          <Button aria-label={`Show the folder of ${project.name}`} onClick={() => void reveal(project.id)}>
+            Show folder
+          </Button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /** Home answers one question: what was I working on, and can I get back to it? */
 export function OverviewView() {
-  const { projects, roots, scanning, addFolder, launch, reveal, launchingId } = useLibrary();
+  const { projects, roots, scanning, addFolder } = useLibrary();
   const { go, showProject } = useNav();
 
   if (projects.length === 0) {
@@ -35,106 +77,85 @@ export function OverviewView() {
   }
 
   const opened = projects.some((p) => p.lastLaunchedAt !== null);
-  const [last, ...rest] = projects
+  const ordered = projects
     .filter(canLaunch)
     .sort((a, b) =>
       opened
         ? (b.lastLaunchedAt ?? -1) - (a.lastLaunchedAt ?? -1)
         : (b.modifiedAt ?? 0) - (a.modifiedAt ?? 0),
     );
+  const top = ordered.slice(0, 3);
   const attention = projects.filter((p) => p.status !== "unverified");
   // A project that needs attention is listed once, under its own heading.
-  const recent = rest.filter((p) => p.status === "unverified").slice(0, 5);
+  const more = ordered
+    .slice(3)
+    .filter((p) => p.status === "unverified")
+    .slice(0, 5);
 
   return (
-    <div className="@container min-h-0 flex-1 overflow-y-auto">
-      <h1 className="sr-only">Home</h1>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ScreenHeader title="Overview" sub={`${plural(projects.length, "project")} in your library`}>
+        <Button onClick={() => go("projects")}>All projects</Button>
+        <Button variant="primary" onClick={() => go("create")}>
+          <Icon name="plus" />
+          Create a project
+        </Button>
+      </ScreenHeader>
 
-      {last && (
-        <section
-          aria-labelledby="last-heading"
-          className="flex flex-col items-start gap-6 border-b border-line p-6 @xl:flex-row @xl:items-center"
-        >
-          <ProjectThumb project={last} className="size-48" />
-          <div className="w-full min-w-0 flex-1">
-            <p className="text-muted">
-              {last.lastLaunchedAt !== null
-                ? `Opened ${timeAgo(last.lastLaunchedAt, "earlier")}`
-                : `Changed ${timeAgo(last.modifiedAt, "earlier")}`}
-            </p>
-            <h2 id="last-heading" className="mt-1 truncate text-3xl font-semibold">
-              {last.name}
+      <div className="@container flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 pb-6">
+        {top.length > 0 && (
+          <section aria-labelledby="last-heading">
+            <h2 id="last-heading" className="section-title mb-3">
+              {opened ? "Pick up where you left off" : "Recently changed"}
             </h2>
-            <p className="mt-3 flex items-baseline gap-3">
-              <span title={engineLabel(last.engineAssociation).full} className="version text-3xl">
-                {versionMark(last.engineAssociation)}
-              </span>
-              {last.kind !== "unknown" && <span className="text-muted">{kindLabel[last.kind]}</span>}
-            </p>
-            <p title={last.path} className="selectable mt-2 truncate font-mono text-xs text-muted">
-              {last.path}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button
-                variant="primary"
-                large
-                disabled={launchingId !== null}
-                onClick={() => void launch(last)}
-              >
-                {launchingId === last.id ? "Opening" : "Open in Unreal"}
-              </Button>
-              <Button large onClick={() => showProject(last.id)}>
-                Details
-              </Button>
-              <Button large variant="quiet" onClick={() => void reveal(last.id)}>
-                Show folder
-              </Button>
-            </div>
-          </div>
-        </section>
-      )}
+            <ul className="flex flex-col gap-3">
+              {top.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {recent.length > 0 && (
-        <section aria-labelledby="recent-heading" className="px-4 pt-4 pb-2">
-          <div className="flex items-center justify-between gap-3 px-2 pb-1">
-            <h2 id="recent-heading" className="section-title">
-              {opened ? "Recent" : "Recently changed"}
+        {more.length > 0 && (
+          <section aria-labelledby="recent-heading">
+            <h2 id="recent-heading" className="section-title mb-3">
+              More projects
             </h2>
-            <Button variant="quiet" small onClick={() => go("projects")}>
-              All {plural(projects.length, "project")}
-            </Button>
-          </div>
-          <ul className="flex flex-col gap-0.5">
-            {recent.map((project) => (
-              <ProjectRow key={project.id} project={project} onSelect={() => showProject(project.id)} />
-            ))}
-          </ul>
-        </section>
-      )}
+            <ul className="flex flex-col gap-2">
+              {more.map((project) => (
+                <ProjectRow key={project.id} project={project} onSelect={() => showProject(project.id)} />
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {attention.length > 0 && (
-        <section aria-labelledby="attention-heading" className="px-4 pt-3 pb-4">
-          <h2 id="attention-heading" className="section-title px-2 pb-1">
-            Needs a look
-          </h2>
-          <ul>
-            {attention.slice(0, 5).map((project) => (
-              <li key={project.id}>
-                <button
-                  type="button"
-                  onClick={() => showProject(project.id)}
-                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-raised"
-                >
-                  <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                  <span className={`shrink-0 text-xs font-semibold ${statusInfo[project.status].tone}`}>
-                    {statusInfo[project.status].label}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {attention.length > 0 && (
+          <section aria-labelledby="attention-heading">
+            <h2 id="attention-heading" className="section-title mb-3">
+              Needs a look
+            </h2>
+            <ul className="card divide-y divide-line overflow-hidden">
+              {attention.slice(0, 5).map((project) => (
+                <li key={project.id}>
+                  <button
+                    type="button"
+                    onClick={() => showProject(project.id)}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-raised focus-visible:-outline-offset-2"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{project.name}</span>
+                      <span className="block text-xs text-muted">{statusInfo[project.status].detail}</span>
+                    </span>
+                    <span className={`chip ${statusInfo[project.status].tone}`}>
+                      {statusInfo[project.status].label}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

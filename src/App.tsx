@@ -110,7 +110,7 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <TopBar />
-      <div className="flex min-h-0 flex-1 gap-2 px-2">
+      <div className="flex min-h-0 flex-1 gap-3 px-3">
         <main className="panel flex min-w-0 flex-1 flex-col overflow-hidden">
           <SubTabs />
           <Banners />
@@ -139,7 +139,7 @@ export default function App() {
             </div>
           )}
         </main>
-        {view === "overview" && phase === "ready" && <SidePanel />}
+        {(view === "overview" || view === "engines") && phase === "ready" && <SidePanel />}
       </div>
       <StatusStrip />
     </div>

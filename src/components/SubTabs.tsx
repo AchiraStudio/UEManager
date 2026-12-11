@@ -9,7 +9,7 @@ export function SubTabs() {
   if (section.views.length < 2) return null;
 
   return (
-    <nav aria-label={section.label} className="flex shrink-0 gap-6 border-b border-line px-5">
+    <nav aria-label={section.label} className="flex shrink-0 gap-7 border-b border-line px-6 pt-1.5">
       {section.views.map((item) => (
         <button
           key={item.view}

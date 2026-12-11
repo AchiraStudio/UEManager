@@ -15,7 +15,7 @@ interface Props {
 
 export function ProjectList({ projects, selectedId, shownId, onSelect, checked, onCheck }: Props) {
   return (
-    <ul className="@container flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-2">
       {projects.map((project) => (
         <ProjectRow
           key={project.id}
@@ -24,9 +24,9 @@ export function ProjectList({ projects, selectedId, shownId, onSelect, checked, 
           // Narrow windows hide the panel until a pick, so only mark the pick there.
           highlight={
             project.id === selectedId
-              ? "bg-surface shadow-[inset_2px_0_0_var(--c-accent)]"
+              ? "border-accent"
               : project.id === shownId
-                ? "lg:bg-surface lg:shadow-[inset_2px_0_0_var(--c-accent)]"
+                ? "lg:border-accent"
                 : ""
           }
           onSelect={() => onSelect(project.id)}
