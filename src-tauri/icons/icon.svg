@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- UEManager: a U holding a block, your project. The same two shapes are in src/components/Mark.tsx. -->
+  <rect x="32" y="32" width="960" height="960" rx="208" fill="#1b1b1e" />
+  <rect x="44" y="44" width="936" height="936" rx="196" fill="none" stroke="#3a3a40" stroke-width="24" />
+  <path fill="#ececee" d="M208 208H368V536a144 144 0 0 0 288 0V208H816V536a304 304 0 0 1-608 0Z" />
+  <rect x="436" y="208" width="152" height="224" fill="#f7941d" />
+</svg>
