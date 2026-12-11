@@ -239,9 +239,11 @@ engines, project health, disk usage, recent activity, quick actions, background 
   installer, signs the update and publishes the release with `latest.json`. A tag containing a
   dash, such as `v0.2.0-beta.1`, is a pre-release and is not offered to stable installs.
 - `pnpm version:set 0.2.0` sets the version in all three files.
-- The app checks `releases/latest/download/latest.json` once at startup, quietly, and from the
-  sidebar on request. An update is downloaded, verified against the public key in
-  `tauri.conf.json`, installed, and applied after a restart that the person chooses.
+- Updates are silent. The app checks `releases/latest/download/latest.json` at startup and every
+  four hours, downloads a newer release in the background, verifies it against the public key in
+  `tauri.conf.json`, and installs it without windows or prompts when the app is closed. The bottom
+  bar also offers "Restart now". Nothing is said when a check fails, unless the person asked for
+  the check from the app menu.
 - Two repository secrets are needed: `TAURI_SIGNING_PRIVATE_KEY` (the contents of the private key
   file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty for the key made here). Losing the
   private key means installed copies can no longer be updated, so keep a copy.
