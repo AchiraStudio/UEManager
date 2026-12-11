@@ -42,9 +42,16 @@ export function SidePanel() {
                 <span className="version w-12 shrink-0 text-2xl">{shortVersion(engine.version)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{originLabel[engine.origin]}</span>
-                  <span className={`block truncate text-xs ${engineStatusInfo[engine.status].tone}`}>
-                    {engineStatusInfo[engine.status].label}
-                  </span>
+                  {/* The folder tells two installs of one version apart. */}
+                  {engine.status === "ready" ? (
+                    <span title={engine.path} className="block truncate text-xs text-muted">
+                      {engine.path}
+                    </span>
+                  ) : (
+                    <span className={`block truncate text-xs ${engineStatusInfo[engine.status].tone}`}>
+                      {engineStatusInfo[engine.status].label}
+                    </span>
+                  )}
                 </span>
                 <Button
                   small
