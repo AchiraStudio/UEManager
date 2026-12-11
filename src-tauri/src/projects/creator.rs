@@ -311,7 +311,8 @@ fn plan_template(root: &Path, rules: &Rules) -> io::Result<Vec<Item>> {
     Ok(items)
 }
 
-/// Shared content packs are merged into the project's `Content` folder.
+/// Each shared content pack goes into `Content/<mount>`. Assets refer to each other by that path,
+/// such as `/Game/Input/Actions/IA_Move`, so anywhere else leaves Blueprints with missing assets.
 fn plan_packs(resources: &Path, defs: &TemplateDefs) -> io::Result<Vec<Item>> {
     let mut items = Vec::new();
     for pack in &defs.shared_packs {
@@ -323,7 +324,7 @@ fn plan_packs(resources: &Path, defs: &TemplateDefs) -> io::Result<Vec<Item>> {
         else {
             continue;
         };
-        let mut stack = vec![(content, String::from("Content"))];
+        let mut stack = vec![(content, format!("Content/{}", pack.mount))];
         while let Some((dir, rel_dir)) = stack.pop() {
             for entry in std::fs::read_dir(&dir)?.flatten() {
                 let rel = format!("{rel_dir}/{}", entry.file_name().to_string_lossy());
@@ -868,7 +869,9 @@ SharedContentPacks=(MountName=\"Pack\",DetailLevels=(\"High\"))
         assert!(!spec.dest.join("Media").exists());
         assert!(!spec.dest.join("Config/TemplateDefs.ini").exists());
         assert!(spec.dest.join("Content/Map.umap").is_file());
-        assert_eq!(read(&spec, "Content/Shared.uasset"), "shared");
+        // A pack mounts under its own name. Its assets refer to each other as /Game/Pack/...
+        assert_eq!(read(&spec, "Content/Pack/Shared.uasset"), "shared");
+        assert!(!spec.dest.join("Content/Shared.uasset").exists());
         assert!(read(&spec, "README.md").contains("# MyGame"));
     }
 
