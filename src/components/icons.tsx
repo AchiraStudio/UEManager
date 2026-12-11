@@ -1,12 +1,11 @@
 /**
- * Only the marks that are quicker to read than a word: window buttons, history arrows, a menu
- * chevron and the search field. Square ends and sharp corners match the app mark.
+ * Only the marks that are quicker to read than a word: window buttons, history arrows and a menu
+ * chevron. Square ends and sharp corners match the app mark.
  */
 const PATHS = {
   back: "m14 6-6 6 6 6",
   forward: "m10 6 6 6-6 6",
   down: "m7 10 5 5 5-5",
-  search: "M11 17a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm4.5-1.5L20 20",
   minimize: "M6 12h12",
   maximize: "M6 6h12v12H6Z",
   close: "m6 6 12 12M18 6 6 18",

@@ -183,18 +183,20 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
           )}
           {usable.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              <select
-                aria-label="Engine to open this project with"
-                value={pickedId ?? ""}
-                onChange={(e) => setChosenId(Number(e.target.value))}
-                className="field w-auto flex-1"
-              >
-                {usable.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.version ?? "Unknown version"} ({e.path})
-                  </option>
-                ))}
-              </select>
+              <label className="flex w-full items-center gap-2 text-muted">
+                <span className="shrink-0">Open with</span>
+                <select
+                  value={pickedId ?? ""}
+                  onChange={(e) => setChosenId(Number(e.target.value))}
+                  className="field text-text"
+                >
+                  {usable.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.version ?? "Unknown version"} ({e.path})
+                    </option>
+                  ))}
+                </select>
+              </label>
               <Button
                 disabled={
                   !canLaunch(project) || !picked || launchingId !== null || compat?.level === "blocked"

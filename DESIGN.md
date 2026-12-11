@@ -52,7 +52,7 @@ the tokens in `src/styles.css`.
 | Lines between rows, boxes only for panels | A box around every item made everything look equally important. |
 | A status word only when something is wrong | "Fine" on every row is noise. |
 | No charts | The library question is "what was I doing", which a list answers. Disk use is the one comparison, as a short ranked list. |
-| Icons only for window buttons, arrows, a chevron and search | Words are clearer for everything else. |
+| Icons only for window buttons, arrows and a chevron | Words are clearer for everything else. |
 | On, Off and Keep as one segmented control | A three way choice is visible and one click. |
 | Updates have no banner | They download in the background and install when the app closes. The bottom bar says so and offers Restart now. |
 | App mark: a U holding an orange block | The U is Unreal, the block is your project. Two shapes still read at 16 px. Source: `src-tauri/icons/icon.svg`. |

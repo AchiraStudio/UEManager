@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
-import { Icon } from "../../components/icons";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { plural } from "../../lib/format";
 import type { Project } from "../../lib/types";
@@ -71,15 +70,14 @@ export function ProjectsView() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={selected ? "hidden lg:block" : ""}>
         <ScreenHeader title="Projects" sub={plural(projects.length, "project")}>
-          <label className="relative min-w-40 max-w-xs flex-1">
-            <Icon name="search" className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted" />
+          <label className="flex min-w-48 max-w-sm flex-1 items-center gap-2 text-muted">
+            Search
             <input
               type="search"
-              aria-label="Filter projects by name, path or engine"
-              placeholder="Search name, path or engine"
+              placeholder="Name, path or engine"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="field !pl-9"
+              className="field text-text"
             />
           </label>
           <label className="flex items-center gap-2 text-muted">
@@ -110,7 +108,7 @@ export function ProjectsView() {
               onSelect={setSelectedId}
             />
           ) : (
-            <EmptyState title="No matching projects">
+            <EmptyState title="No matching projects" inList>
               <p className="break-all text-muted">Nothing matches "{query}".</p>
               <Button onClick={() => setQuery("")}>Clear filter</Button>
             </EmptyState>

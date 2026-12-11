@@ -67,18 +67,20 @@ export function ConfigView() {
             : undefined
         }
       >
-        <select
-          aria-label="Project"
-          className="field max-w-xs flex-1"
-          value={projectId ?? ""}
-          onChange={(e) => void select(Number(e.target.value))}
-        >
-          {usable.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
+        <label className="flex min-w-48 max-w-xs flex-1 items-center gap-2 text-muted">
+          Project
+          <select
+            className="field text-text"
+            value={projectId ?? ""}
+            onChange={(e) => void select(Number(e.target.value))}
+          >
+            {usable.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <Button variant="primary" disabled={changing === 0 || busy} onClick={review}>
           {changing === 0 ? "Review changes" : `Review ${plural(changing, "change")}`}
         </Button>

@@ -47,7 +47,7 @@ export function TemplateList({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(template.key)}
-                    className={`flex w-full flex-col items-start rounded-lg p-2 text-left hover:bg-raised ${
+                    className={`flex w-full flex-col items-start rounded-[10px] p-2 text-left hover:bg-raised ${
                       selected ? "bg-raised" : ""
                     }`}
                   >
