@@ -10,23 +10,46 @@ export function ProjectRow({
   highlight = "",
   current,
   onSelect,
+  checked = false,
+  onCheck,
 }: {
   project: Project;
   /** Background classes for the selected row. */
   highlight?: string;
   current?: boolean;
   onSelect: () => void;
+  checked?: boolean;
+  /** Given, the row can be selected along with others. `range` means Shift was held. */
+  onCheck?: (range: boolean) => void;
 }) {
   const { launch, launchingId } = useLibrary();
   const status = statusInfo[project.status];
 
   return (
-    <li className={`flex items-center gap-3 rounded-md pr-2 hover:bg-surface ${highlight}`}>
+    <li
+      className={`flex items-center gap-3 rounded-md pr-2 hover:bg-surface ${checked ? "bg-surface" : ""} ${highlight}`}
+    >
+      {onCheck && (
+        <label className="-mr-3 flex size-11 shrink-0 cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            aria-label={`Select ${project.name} (${project.path})`}
+            checked={checked}
+            onChange={(e) => onCheck((e.nativeEvent as MouseEvent).shiftKey)}
+            className="size-4"
+          />
+        </label>
+      )}
       <button
         type="button"
         aria-current={current ? "true" : undefined}
-        onClick={onSelect}
-        onDoubleClick={() => canLaunch(project) && void launch(project)}
+        onClick={(e) => {
+          if (onCheck && (e.ctrlKey || e.metaKey || e.shiftKey)) onCheck(e.shiftKey);
+          else onSelect();
+        }}
+        onDoubleClick={(e) => {
+          if (!e.ctrlKey && !e.metaKey && !e.shiftKey && canLaunch(project)) void launch(project);
+        }}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-2 text-left focus-visible:-outline-offset-2"
       >
         <ProjectThumb project={project} className="size-11" />

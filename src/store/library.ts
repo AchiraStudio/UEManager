@@ -33,7 +33,8 @@ interface LibraryState {
   /** `quiet` is for automatic scans: the summary shows only when something new was found. */
   scan: (quiet?: boolean) => Promise<void>;
   cancelScan: () => Promise<void>;
-  measureSize: (id: number) => Promise<void>;
+  /** Counts one project after another. Stop ends the whole run. */
+  measureSize: (...ids: number[]) => Promise<void>;
   cancelMeasure: () => Promise<void>;
   setSizeProgress: (progress: ProjectSizeProgress) => void;
   addDrive: (root: string) => Promise<void>;
@@ -41,7 +42,7 @@ interface LibraryState {
   setProgress: (progress: ScanProgress) => void;
   launch: (project: Project) => Promise<void>;
   reveal: (id: number) => Promise<void>;
-  remove: (id: number) => Promise<void>;
+  remove: (...ids: number[]) => Promise<void>;
   /** Re-reads the saved index, for changes made outside this store. */
   reload: () => Promise<void>;
   report: (error: string) => void;
@@ -51,6 +52,8 @@ interface LibraryState {
 }
 
 export const useLibrary = create<LibraryState>((set, get) => {
+  let stopCounting = false;
+
   const refresh = async () => {
     const [projects, roots] = await Promise.all([api.listProjects(), api.listScanRoots()]);
     set({ projects, roots });
@@ -125,16 +128,23 @@ export const useLibrary = create<LibraryState>((set, get) => {
 
     setProgress: (progress) => set({ progress }),
 
-    measureSize: async (id) => {
+    measureSize: async (...ids) => {
       if (get().measuringId !== null) return;
-      set({ measuringId: id, sizeProgress: null });
+      stopCounting = false;
       await attempt(async () => {
-        set({ projects: await api.measureProject(id) });
+        for (const id of ids) {
+          if (stopCounting) break;
+          set({ measuringId: id, sizeProgress: null });
+          set({ projects: await api.measureProject(id) });
+        }
       });
       set({ measuringId: null, sizeProgress: null });
     },
 
-    cancelMeasure: () => attempt(() => api.cancelMeasure()),
+    cancelMeasure: () => {
+      stopCounting = true;
+      return attempt(() => api.cancelMeasure());
+    },
 
     setSizeProgress: (sizeProgress) => set({ sizeProgress }),
 
@@ -174,10 +184,13 @@ export const useLibrary = create<LibraryState>((set, get) => {
 
     reveal: (id) => attempt(() => api.revealProject(id)),
 
-    remove: (id) =>
+    remove: (...ids) =>
       attempt(async () => {
-        await api.removeProject(id);
-        await refresh();
+        try {
+          for (const id of ids) await api.removeProject(id);
+        } finally {
+          await refresh();
+        }
       }),
 
     reload: () => attempt(refresh),

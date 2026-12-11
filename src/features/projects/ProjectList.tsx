@@ -8,9 +8,12 @@ interface Props {
   /** The project shown in the detail panel on wide windows. */
   shownId: number | null;
   onSelect: (id: number) => void;
+  /** Projects selected for an action on several at once. */
+  checked: ReadonlySet<number>;
+  onCheck: (id: number, range: boolean) => void;
 }
 
-export function ProjectList({ projects, selectedId, shownId, onSelect }: Props) {
+export function ProjectList({ projects, selectedId, shownId, onSelect, checked, onCheck }: Props) {
   return (
     <ul className="@container flex flex-col gap-0.5">
       {projects.map((project) => (
@@ -27,6 +30,8 @@ export function ProjectList({ projects, selectedId, shownId, onSelect }: Props) 
                 : ""
           }
           onSelect={() => onSelect(project.id)}
+          checked={checked.has(project.id)}
+          onCheck={(range) => onCheck(project.id, range)}
         />
       ))}
     </ul>

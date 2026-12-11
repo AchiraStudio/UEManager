@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { ScreenHeader } from "../../components/ScreenHeader";
@@ -8,6 +8,7 @@ import { useLibrary } from "../../store/library";
 import { useNav } from "../../store/nav";
 import { ProjectDetail } from "./ProjectDetail";
 import { ProjectList } from "./ProjectList";
+import { SelectionBar } from "./SelectionBar";
 
 type Sort = "library" | "name" | "opened" | "engine";
 
@@ -31,6 +32,32 @@ export function ProjectsView() {
   const visible = sort === "library" ? matches : [...matches].sort(SORTS[sort]);
   const selected = visible.find((p) => p.id === selectedId);
   const shown = selected ?? visible[0];
+
+  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
+  // Where a Shift click starts from: the last row that was clicked or ticked.
+  const anchor = useRef<number | null>(null);
+  // Actions only touch what is on screen, so a search never hides something about to be removed.
+  const picks = visible.filter((p) => checked.has(p.id));
+  const check = (id: number, range: boolean) => {
+    const next = new Set(checked);
+    const from = visible.findIndex((p) => p.id === (anchor.current ?? shown?.id));
+    const to = visible.findIndex((p) => p.id === id);
+    if (range && from >= 0) {
+      for (const p of visible.slice(Math.min(from, to), Math.max(from, to) + 1)) next.add(p.id);
+    } else if (!next.delete(id)) {
+      next.add(id);
+    }
+    anchor.current = id;
+    setChecked(next);
+  };
+  const clearChecked = () => setChecked(new Set());
+  useEffect(() => {
+    if (checked.size === 0) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setChecked(new Set());
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [checked]);
+
   // Another screen can ask for one project to be shown.
   const focusId = useNav((state) => state.focusProjectId);
   const clearFocus = useNav((state) => state.clearFocus);
@@ -100,12 +127,25 @@ export function ProjectsView() {
           aria-label="Project list"
           className={`min-w-0 flex-1 overflow-y-auto p-2 ${selected ? "hidden lg:block" : ""}`}
         >
+          {picks.length > 0 && (
+            <SelectionBar
+              picks={picks}
+              total={visible.length}
+              onAll={() => setChecked(new Set(visible.map((p) => p.id)))}
+              onClear={clearChecked}
+            />
+          )}
           {visible.length > 0 ? (
             <ProjectList
               projects={visible}
               selectedId={selected?.id ?? null}
               shownId={shown?.id ?? null}
-              onSelect={setSelectedId}
+              onSelect={(id) => {
+                anchor.current = id;
+                setSelectedId(id);
+              }}
+              checked={checked}
+              onCheck={check}
             />
           ) : (
             <EmptyState title="No matching projects" inList>
