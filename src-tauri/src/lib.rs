@@ -46,6 +46,8 @@ pub fn run() {
             projects::commands::reveal_project,
             projects::commands::remove_project,
             projects::commands::project_facts,
+            projects::commands::project_picture,
+            projects::commands::template_picture,
             projects::commands::measure_project,
             projects::commands::open_solution,
             projects::commands::open_in_ide,

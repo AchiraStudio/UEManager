@@ -9,6 +9,7 @@ mod drives;
 mod facts;
 mod ide;
 mod launcher;
+mod pictures;
 mod recent;
 pub(crate) mod repository;
 pub(crate) mod scanner;

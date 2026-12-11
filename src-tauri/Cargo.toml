@@ -1,6 +1,6 @@
 [package]
 name = "uemanager"
-version = "0.1.0"
+version = "0.2.0"
 description = "Unreal Engine project library and development hub"
 edition = "2024"
 
@@ -25,6 +25,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2.4.0"
+base64 = "0.22"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"

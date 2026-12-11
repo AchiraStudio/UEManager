@@ -9,7 +9,8 @@ use tauri::{AppHandle, Emitter, State};
 use super::repository::{self, Project, ScanRoot};
 use super::templates::{self, TemplateInfo};
 use super::{
-    association, creator, custom_templates, detector, drives, facts, launcher, recent, scanner,
+    association, creator, custom_templates, detector, drives, facts, launcher, pictures, recent,
+    scanner,
 };
 use crate::app::{AppError, AppResult, AppState};
 
@@ -398,6 +399,37 @@ fn project_dir(path: &str) -> AppResult<PathBuf> {
     file.parent()
         .map(PathBuf::from)
         .ok_or_else(|| AppError::Message("the project has no folder".into()))
+}
+
+/// The project's picture as a data URL, or null when Unreal has not saved one.
+#[tauri::command]
+pub async fn project_picture(state: State<'_, AppState>, id: i64) -> AppResult<Option<String>> {
+    let path = PathBuf::from(repository::path_of(&state.db, id).await?);
+    tauri::async_runtime::spawn_blocking(move || pictures::of_project(&path))
+        .await
+        .map_err(|e| AppError::Message(format!("background task failed: {e}")))
+}
+
+/// A template's preview as a data URL, or null when it ships none.
+#[tauri::command]
+pub async fn template_picture(
+    state: State<'_, AppState>,
+    engine_id: i64,
+    template: String,
+    custom: bool,
+) -> AppResult<Option<String>> {
+    let engine = crate::engines::engine_target(&state.db, engine_id).await?;
+    let source = if custom {
+        custom_templates::templates_dir(&state.data_dir)
+    } else {
+        engine.root.join("Templates")
+    };
+    let Some(dir) = templates::resolve(&source, &template) else {
+        return Ok(None);
+    };
+    tauri::async_runtime::spawn_blocking(move || pictures::of_template(&dir))
+        .await
+        .map_err(|e| AppError::Message(format!("background task failed: {e}")))
 }
 
 /// Renderer, graphics API, packaging configuration, source control and the solution file, read
