@@ -86,7 +86,7 @@ fn read_descriptor(file: &Path) -> Result<Descriptor, String> {
 /// Unreal writes descriptors as UTF-8, or UTF-16 when they hold non-ANSI characters.
 fn decode(bytes: &[u8]) -> Result<String, String> {
     let utf16 = |rest: &[u8], to_u16: fn([u8; 2]) -> u16| {
-        let units: Vec<u16> = rest.chunks_exact(2).map(|c| to_u16([c[0], c[1]])).collect();
+        let units: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|c| to_u16(*c)).collect();
         String::from_utf16(&units).map_err(|e| e.to_string())
     };
     let utf8 = |rest: &[u8]| String::from_utf8(rest.to_vec()).map_err(|e| e.to_string());
