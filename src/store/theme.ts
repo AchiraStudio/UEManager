@@ -2,7 +2,8 @@ import { create } from "zustand";
 
 export type Theme = "dark" | "light";
 
-const KEY = "uemanager.theme";
+// A new key, so a choice made under the old light design does not hide the new default.
+const KEY = "uemanager.theme.v2";
 
 function initial(): Theme {
   try {
@@ -11,8 +12,8 @@ function initial(): Theme {
   } catch {
     // Storage can be unavailable, so the default applies.
   }
-  // Light is the designed default. A saved choice always wins.
-  return "light";
+  // Dark is the designed default. A saved choice always wins.
+  return "dark";
 }
 
 function apply(theme: Theme) {

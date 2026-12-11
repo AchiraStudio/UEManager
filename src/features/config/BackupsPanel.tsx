@@ -12,8 +12,8 @@ export function BackupsPanel() {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
-    <section aria-labelledby="backups-heading" className="card shrink-0 p-6">
-      <h2 id="backups-heading" className="text-lg font-bold">
+    <section aria-labelledby="backups-heading" className="border-t border-line p-5">
+      <h2 id="backups-heading" className="text-lg font-semibold">
         Backups
       </h2>
       <p className="mt-1 max-w-prose text-muted">

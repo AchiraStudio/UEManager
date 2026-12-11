@@ -10,8 +10,8 @@ export function ToolchainPanel() {
   }, [checkToolchain]);
 
   return (
-    <section aria-labelledby="toolchain-heading" className="card mx-5 mb-5 p-6">
-      <h2 id="toolchain-heading" className="text-base font-semibold">
+    <section aria-labelledby="toolchain-heading" className="border-t border-line px-5 py-5">
+      <h2 id="toolchain-heading" className="section-title">
         C++ toolchain
       </h2>
       <p className="mb-3 text-muted">Only C++ projects need this. Blueprint projects do not.</p>

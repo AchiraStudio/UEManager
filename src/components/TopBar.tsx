@@ -1,68 +1,122 @@
-import { useNav, type View } from "../store/nav";
-import { useTheme, type Theme } from "../store/theme";
+import * as api from "../lib/api";
+import { useLibrary } from "../store/library";
+import { useNav } from "../store/nav";
+import { useTheme } from "../store/theme";
+import { useUpdates } from "../store/updates";
+import { Icon } from "./icons";
+import { Mark } from "./Mark";
+import { Menu } from "./Menu";
+import { SECTIONS, sectionOf } from "./sections";
 
-const ITEMS: { view: View; label: string }[] = [
-  { view: "overview", label: "Overview" },
-  { view: "projects", label: "Projects" },
-  { view: "create", label: "Create" },
-  { view: "engines", label: "Engines" },
-  { view: "config", label: "Configuration" },
-  { view: "folders", label: "Scan folders" },
-];
+const ARROW =
+  "grid size-8 place-items-center rounded-md text-text enabled:hover:bg-raised disabled:opacity-35";
 
-// Only built features get a navigation entry. The rest are listed in plan.md.
+/** The title bar and main navigation. Its empty parts drag the window. */
 export function TopBar() {
-  const { view, go } = useNav();
+  const { view, past, future, go, back, forward } = useNav();
+  const current = sectionOf(view);
+
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-4">
-      <p className="font-display text-xl font-bold tracking-tight">UEManager</p>
-      <nav
-        aria-label="Main"
-        className="order-3 flex max-w-full basis-full gap-1 overflow-x-auto rounded-full bg-surface p-1 shadow-[var(--shadow-card)] md:order-none md:mx-auto md:basis-auto"
-      >
-        {ITEMS.map((item) => {
-          const active = item.view === view;
+    <header data-tauri-drag-region className="flex h-12 shrink-0 items-center gap-1 pl-2">
+      <AppMenu />
+
+      <button type="button" aria-label="Back" disabled={past.length === 0} onClick={back} className={`${ARROW} ml-1`}>
+        <Icon name="back" />
+      </button>
+      <button type="button" aria-label="Forward" disabled={future.length === 0} onClick={forward} className={ARROW}>
+        <Icon name="forward" />
+      </button>
+
+      <nav aria-label="Main" className="ml-2 flex gap-0.5">
+        {SECTIONS.map((section) => {
+          const active = section === current;
           return (
             <button
-              key={item.view}
+              key={section.label}
               type="button"
-              aria-current={active ? "page" : undefined}
-              onClick={() => go(item.view)}
-              className={`h-9 shrink-0 rounded-full px-4 font-semibold whitespace-nowrap transition-colors ${
-                active
-                  ? "bg-primary text-on-primary"
-                  : "text-muted hover:bg-raised hover:text-text"
+              aria-current={active ? "true" : undefined}
+              onClick={() => go(section.views[0].view)}
+              className={`h-8 rounded-md px-3.5 font-semibold ${
+                active ? "bg-surface text-text" : "text-muted hover:bg-panel hover:text-text"
               }`}
             >
-              {item.label}
+              {section.label}
             </button>
           );
         })}
       </nav>
-      <ThemeSwitch />
+
+      <div data-tauri-drag-region className="h-full flex-1" />
+      <WindowControls />
     </header>
   );
 }
 
-function ThemeSwitch() {
+function AppMenu() {
   const { theme, set } = useTheme();
-  const options: { value: Theme; label: string }[] = [
-    { value: "light", label: "Light" },
-    { value: "dark", label: "Dark" },
-  ];
+  const go = useNav((state) => state.go);
+  const { scanning, roots, scan } = useLibrary();
+  const check = useUpdates((state) => state.check);
+  const next = theme === "dark" ? "light" : "dark";
+
   return (
-    <div role="group" aria-label="Theme" className="seg ml-auto md:ml-0">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={theme === option.value}
-          onClick={() => set(option.value)}
-          className="min-w-14 text-xs"
-        >
-          {option.label}
-        </button>
-      ))}
+    <Menu
+      label="UEManager menu"
+      buttonClass="flex h-8 items-center gap-1 rounded-md px-1.5 hover:bg-raised"
+      menuClass="top-full left-0 mt-1"
+      button={
+        <>
+          <Mark className="size-5" />
+          <Icon name="down" className="size-3.5 text-muted" />
+        </>
+      }
+    >
+      {(close) => {
+        const run = (work: () => void) => () => {
+          close();
+          work();
+        };
+        return (
+          <>
+            <button type="button" className="menu-item" onClick={run(() => go("folders"))}>
+              Scan folders
+            </button>
+            <button
+              type="button"
+              className="menu-item"
+              disabled={scanning || roots.length === 0}
+              onClick={run(() => void scan())}
+            >
+              Rescan for projects
+            </button>
+            <hr className="my-1 border-line" />
+            <button type="button" className="menu-item" onClick={run(() => set(next))}>
+              Use the {next} theme
+            </button>
+            <button type="button" className="menu-item" onClick={run(() => void check())}>
+              Check for updates
+            </button>
+          </>
+        );
+      }}
+    </Menu>
+  );
+}
+
+function WindowControls() {
+  const button = "grid h-8 w-11 place-items-center text-muted";
+  const plain = `${button} hover:bg-raised hover:text-text`;
+  return (
+    <div className="flex self-start">
+      <button type="button" aria-label="Minimize" onClick={() => void api.minimizeWindow()} className={plain}>
+        <Icon name="minimize" />
+      </button>
+      <button type="button" aria-label="Maximize or restore" onClick={() => void api.toggleMaximizeWindow()} className={plain}>
+        <Icon name="maximize" className="size-3.5" />
+      </button>
+      <button type="button" aria-label="Close" onClick={() => void api.closeWindow()} className={`${button} hover:bg-[#c42b1c] hover:text-[#fff]`}>
+        <Icon name="close" />
+      </button>
     </div>
   );
 }

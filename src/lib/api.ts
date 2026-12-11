@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
   AssociationBackup,
@@ -84,6 +85,9 @@ export const previewAssociationRestore = (projectId: number, backupId: string) =
 export const restoreAssociation = (projectId: number, backupId: string) =>
   invoke<string>("restore_association", { projectId, backupId });
 export const projectFacts = (id: number) => invoke<ProjectFacts>("project_facts", { id });
+export const projectPicture = (id: number) => invoke<string | null>("project_picture", { id });
+export const templatePicture = (engineId: number, template: string, custom: boolean) =>
+  invoke<string | null>("template_picture", { engineId, template, custom });
 export const measureProject = (id: number) => invoke<Project[]>("measure_project", { id });
 export const openSolution = (id: number) => invoke<void>("open_solution", { id });
 export const importRecentProjects = () => invoke<ImportSummary>("import_recent_projects");
@@ -125,3 +129,11 @@ export const pickEngineFolder = () =>
 
 export const pickProjectLocation = () =>
   open({ directory: true, multiple: false, title: "Choose where the project folder goes" });
+
+// The window has no system title bar, so the app draws these three buttons itself.
+export const minimizeWindow = () => getCurrentWindow().minimize();
+export const toggleMaximizeWindow = () => getCurrentWindow().toggleMaximize();
+export const closeWindow = () => getCurrentWindow().close();
+/** The window closes once `before` has finished. */
+export const onCloseRequested = (before: () => Promise<void>) =>
+  getCurrentWindow().onCloseRequested(before);

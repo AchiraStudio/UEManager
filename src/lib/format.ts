@@ -21,6 +21,16 @@ export function engineLabel(association: string): EngineLabel {
   return { tag: "custom", full: association };
 }
 
+/** The short form set large in lists: "5.8", or a word for engines without a number. */
+export function versionMark(association: string): string {
+  const { tag } = engineLabel(association);
+  return tag === "none" ? "?" : tag;
+}
+
+/** An installed engine's major and minor version. */
+export const shortVersion = (version: string | null) =>
+  version ? version.split(".").slice(0, 2).join(".") : "?";
+
 export const kindLabel: Record<ProjectKind, string> = {
   cpp: "C++",
   blueprint: "Blueprint",
@@ -29,30 +39,26 @@ export const kindLabel: Record<ProjectKind, string> = {
 
 export const statusInfo: Record<
   Status,
-  { label: string; tone: string; dot: string; detail: string }
+  { label: string; tone: string; detail: string }
 > = {
   unverified: {
     label: "Unverified",
     tone: "text-muted",
-    dot: "bg-[#a5b1bc]",
     detail: "The descriptor reads correctly. The engine install and plugins are not checked yet.",
   },
   needsAttention: {
     label: "Needs attention",
     tone: "text-warn",
-    dot: "bg-[#ffc857]",
     detail: "No engine is associated with this project. Unreal may ask you to choose one.",
   },
   broken: {
     label: "Broken",
     tone: "text-danger",
-    dot: "bg-[#ff8a7a]",
     detail: "The project descriptor could not be read.",
   },
   missing: {
     label: "Missing",
     tone: "text-danger",
-    dot: "bg-[#ff8a7a]",
     detail: "The project file is no longer at this location. Reconnect the drive or remove the entry.",
   },
 };

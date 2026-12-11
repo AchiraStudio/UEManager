@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
-import { ScreenHeader } from "../../components/ScreenHeader";
 import * as api from "../../lib/api";
 import type { ConfigProfile, Renderer, TemplateInfo } from "../../lib/types";
 import { useCreator } from "../../store/creator";
@@ -149,33 +148,29 @@ export function CreateView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader
-        title="Create project"
-        sub="Pick a template. Unreal Editor and Epic Games Launcher are not needed."
-      />
-      <div className="flex min-h-0 flex-1 gap-4 px-5 pb-5">
-        <section className="card flex min-w-0 flex-1 flex-col overflow-hidden" aria-label="Templates">
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {loadError && <p className="selectable px-6 py-4 text-danger">{loadError}</p>}
-            {!templates && !loadError && (
-              <p role="status" className="px-6 py-4 text-muted">
-                Reading templates.
-              </p>
-            )}
-            {templates && templates.length === 0 && (
-              <p className="px-6 py-4 text-muted">This engine has no project templates.</p>
-            )}
-            {templates && templates.length > 0 && (
-              <TemplateList
-                templates={templates}
-                selectedKey={template?.key ?? null}
-                onSelect={(key) => {
-                  setTemplateKey(key);
-                  setUseCpp(false);
-                }}
-              />
-            )}
-          </div>
+      <h1 className="sr-only">New project</h1>
+      <div className="flex min-h-0 flex-1">
+        <section className="min-w-0 flex-1 overflow-y-auto px-3" aria-label="Templates">
+          {loadError && <p className="selectable px-2 py-4 text-danger">{loadError}</p>}
+          {!templates && !loadError && (
+            <p role="status" className="px-2 py-4 text-muted">
+              Reading templates.
+            </p>
+          )}
+          {templates && templates.length === 0 && (
+            <p className="px-2 py-4 text-muted">This engine has no project templates.</p>
+          )}
+          {engine && templates && templates.length > 0 && (
+            <TemplateList
+              engineId={engine.id}
+              templates={templates}
+              selectedKey={template?.key ?? null}
+              onSelect={(key) => {
+                setTemplateKey(key);
+                setUseCpp(false);
+              }}
+            />
+          )}
         </section>
 
         {template && engine && (

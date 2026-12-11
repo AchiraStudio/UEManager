@@ -2,8 +2,6 @@ import type { SettingState } from "../../lib/types";
 import { useConfig } from "../../store/config";
 import { rangeHint, readable, sameAsCurrent } from "./values";
 
-const FIELD = "field";
-
 function Editor({ setting, value }: { setting: SettingState; value: string }) {
   const stage = useConfig((state) => state.stage);
   const maps = useConfig((state) => state.overview?.maps ?? []);
@@ -18,7 +16,7 @@ function Editor({ setting, value }: { setting: SettingState; value: string }) {
     return (
       <select
         aria-label={label}
-        className={FIELD}
+        className="field"
         disabled={disabled || options.length === 0}
         value={value}
         onChange={(e) => stage(setting.id, e.target.value === "" ? null : e.target.value)}
@@ -62,7 +60,7 @@ function Editor({ setting, value }: { setting: SettingState; value: string }) {
     return (
       <select
         aria-label={label}
-        className={FIELD}
+        className="field"
         disabled={disabled}
         value={value}
         onChange={(e) => stage(setting.id, e.target.value === "" ? null : e.target.value)}
@@ -80,7 +78,7 @@ function Editor({ setting, value }: { setting: SettingState; value: string }) {
   return (
     <input
       aria-label={label}
-      className={`${FIELD} font-mono`}
+      className="field font-mono"
       disabled={disabled}
       inputMode="decimal"
       placeholder="Leave as it is"
@@ -97,7 +95,7 @@ export function SettingRow({ setting }: { setting: SettingState }) {
 
   return (
     <li
-      className={`grid gap-x-6 gap-y-2 border-l-4 px-6 py-4 md:grid-cols-[1fr_16rem] ${
+      className={`grid gap-x-6 gap-y-2 border-l-2 py-4 pr-5 pl-[18px] md:grid-cols-[1fr_16rem] ${
         changing ? "border-accent bg-accent/10" : "border-transparent"
       } ${setting.applicable ? "" : "opacity-60"}`}
     >

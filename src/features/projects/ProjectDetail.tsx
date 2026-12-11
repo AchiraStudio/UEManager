@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/icons";
+import { ProjectThumb } from "../../components/Thumb";
 import * as api from "../../lib/api";
 import {
   canLaunch,
@@ -13,9 +15,11 @@ import {
 import type { Compatibility, Project, ProjectFacts } from "../../lib/types";
 import { useEngines } from "../../store/engines";
 import { useLibrary } from "../../store/library";
-import { engineTint } from "../../lib/spectrum";
 import { AssociationRepair } from "./AssociationRepair";
 import { SaveAsTemplate } from "./SaveAsTemplate";
+
+// The panel is one column of sections told apart by a line, not a stack of boxes.
+const SECTION = "flex flex-col gap-2.5 border-t border-line pt-4";
 
 export function ProjectDetail({ project, onBack }: { project: Project; onBack: () => void }) {
   const {
@@ -102,63 +106,50 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
   ];
 
   return (
-    <div className="flex flex-col">
-      <header
-        style={{ background: engineTint(project.engineAssociation, !canLaunch(project)) }}
-        className="flex flex-col gap-3 px-5 py-4 text-tint-ink"
-      >
-        <Button variant="glass" small onClick={onBack} className="self-start lg:hidden">
+    <div className="flex flex-col gap-5 p-5">
+      <header className="flex flex-col gap-3">
+        <Button small onClick={onBack} className="self-start lg:hidden">
           Back to list
         </Button>
 
-        <div className="flex items-start gap-3">
-          <span title={engineLabel(project.engineAssociation).full} className="stamp stamp-ink mt-0.5">
-            {engineLabel(project.engineAssociation).tag}
-          </span>
+        <div className="flex items-start gap-4">
+          <ProjectThumb project={project} className="size-24" />
           <div className="min-w-0 flex-1">
-            <h2 className="selectable break-words text-xl leading-tight font-semibold">
-              {project.name}
-            </h2>
-            <p className="selectable mt-0.5 break-all font-mono text-xs text-tint-ink/80">
-              {project.path}
-            </p>
+            <h2 className="selectable break-words text-xl leading-tight font-semibold">{project.name}</h2>
+            <p className="selectable mt-1 break-all font-mono text-xs text-muted">{project.path}</p>
           </div>
         </div>
 
         {project.description && (
-          <p className="selectable break-words text-tint-ink/80">{project.description}</p>
+          <p className="selectable break-words text-muted">{project.description}</p>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="pill">
-            <span aria-hidden="true" className={`size-2 rounded-full ${status.dot}`} />
-            {status.label}
-          </span>
-          <p className="min-w-0 flex-1 text-xs text-tint-ink/80">{status.detail}</p>
-        </div>
-        {project.parseError && (
-          <p className="selectable break-words rounded-lg bg-[var(--c-pill)] px-2.5 py-1.5 font-mono text-xs text-[var(--c-on-pill)]">
-            {project.parseError}
+        {project.status !== "unverified" && (
+          <p className="text-muted">
+            <span className={`font-semibold ${status.tone}`}>{status.label}.</span> {status.detail}
           </p>
+        )}
+        {project.parseError && (
+          <p className="selectable break-words font-mono text-xs text-danger">{project.parseError}</p>
         )}
 
         <div className="flex flex-wrap gap-2">
           <Button
-            variant="dark"
-            className="h-10 px-5"
+            variant="primary"
+            large
+            className="w-full"
             disabled={!canLaunch(project) || launchingId !== null}
             onClick={() => launch(project)}
           >
             {launchingId === project.id ? "Opening" : "Open in Unreal"}
           </Button>
-          <Button variant="glass" disabled={project.status === "missing"} onClick={() => reveal(project.id)}>
+          <Button disabled={project.status === "missing"} onClick={() => reveal(project.id)}>
             Show in file manager
           </Button>
           {folder?.ides
             .filter((ide) => !ide.needsSolution || folder.solution)
             .map((ide) => (
               <Button
-                variant="glass"
                 key={ide.id}
                 onClick={() => api.openInIde(project.id, ide.id).catch((e) => report(String(e)))}
               >
@@ -166,15 +157,14 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
               </Button>
             ))}
           {folder?.solution && (
-            <Button variant="glass" onClick={() => api.openSolution(project.id).catch((e) => report(String(e)))}>
+            <Button onClick={() => api.openSolution(project.id).catch((e) => report(String(e)))}>
               Open solution
             </Button>
           )}
         </div>
       </header>
 
-      <div className="flex flex-col gap-4 p-5">
-        <section aria-labelledby="engine-heading" className="inset flex flex-col gap-2.5 p-4">
+        <section aria-labelledby="engine-heading" className={SECTION}>
           <h3 id="engine-heading" className="font-semibold">
             Engine
           </h3>
@@ -233,9 +223,9 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
           </p>
         </section>
 
-        <dl className="inset divide-y divide-line px-4">
+        <dl className="border-t border-line pt-3">
           {facts.map(([term, value]) => (
-            <div key={term} className="flex justify-between gap-4 py-2">
+            <div key={term} className="flex justify-between gap-4 py-1">
               <dt className="text-muted">{term}</dt>
               <dd className="selectable min-w-0 break-words text-right">{value}</dd>
             </div>
@@ -244,7 +234,7 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
 
         <section
           aria-labelledby="size-heading"
-          className="inset flex flex-wrap items-center gap-x-4 gap-y-2 p-4"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4"
         >
           <div className="min-w-0 flex-1">
             <h3 id="size-heading" className="font-semibold">
@@ -273,10 +263,7 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
         </section>
 
         {copies.length > 0 && (
-          <section
-            aria-labelledby="copies-heading"
-            className="inset flex flex-col gap-1 border border-warn/60 p-4"
-          >
+          <section aria-labelledby="copies-heading" className={SECTION}>
             <h3 id="copies-heading" className="font-semibold text-warn">
               {copyIds.size > 0 ? "This project has copies" : "Another project has this name"}
             </h3>
@@ -294,14 +281,12 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
           </section>
         )}
 
-        <details className="inset group">
-          <summary className="flex list-none items-center justify-between rounded-2xl px-4 py-3 font-semibold marker:content-none hover:bg-raised">
+        <details className="group border-t border-line pt-2">
+          <summary className="flex list-none items-center justify-between rounded-md py-2 font-semibold marker:content-none hover:text-accent">
             More actions
-            <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">
-              v
-            </span>
+            <Icon name="down" className="size-4 text-muted group-open:rotate-180" />
           </summary>
-          <div className="flex flex-col gap-4 border-t border-line p-4">
+          <div className="flex flex-col gap-4 pt-2">
             <SaveAsTemplate project={project} />
 
             <div className="flex flex-col items-start gap-1">
@@ -314,7 +299,6 @@ export function ProjectDetail({ project, onBack }: { project: Project; onBack: (
             </div>
           </div>
         </details>
-      </div>
     </div>
   );
 }

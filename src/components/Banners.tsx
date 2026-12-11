@@ -17,16 +17,16 @@ function describe(summary: ScanSummary): string {
   return parts.join(" ");
 }
 
-/** Scan progress, results and errors, shared by every view. */
+/** Scan results and errors, shared by every view. Progress shows in the bottom bar. */
 export function Banners() {
-  const { error, notice, summary, scanning, progress } = useLibrary();
-  const { cancelScan, dismissError, dismissSummary } = useLibrary();
+  const { error, notice, summary, scanning } = useLibrary();
+  const { dismissError, dismissSummary } = useLibrary();
   const message = notice ?? (summary ? describe(summary) : null);
 
   return (
     <>
       {error && (
-        <div role="alert" className="flex items-center gap-3 card mx-5 mt-3 px-4 py-2">
+        <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-line bg-surface py-1.5 pr-2 pl-5">
           <p className="selectable min-w-0 flex-1 break-words text-danger">{error}</p>
           <Button variant="quiet" onClick={dismissError}>
             Dismiss
@@ -36,22 +36,8 @@ export function Banners() {
 
       <CreateStatus />
 
-      {scanning && (
-        <div className="flex items-center gap-3 card mx-5 mt-3 px-4 py-2">
-          <div className="min-w-0 flex-1">
-            <p role="status">
-              Scanning
-              {progress &&
-                `: ${plural(progress.projectsFound, "project")} so far, ${plural(progress.foldersVisited, "folder")} checked`}
-            </p>
-            <p className="truncate font-mono text-xs text-muted">{progress?.currentFolder}</p>
-          </div>
-          <Button onClick={cancelScan}>Stop scan</Button>
-        </div>
-      )}
-
       {!scanning && message && (
-        <div className="flex items-center gap-3 card mx-5 mt-3 px-4 py-2">
+        <div className="flex shrink-0 items-center gap-3 border-b border-line bg-surface py-1.5 pr-2 pl-5">
           <p role="status" className="min-w-0 flex-1 break-words">
             {message}
           </p>

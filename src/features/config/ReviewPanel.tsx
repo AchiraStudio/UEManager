@@ -14,14 +14,14 @@ export function ReviewPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader title="Review before applying">
+      <ScreenHeader title="Review before applying" showTitle>
         <Button onClick={closeReview}>Back to settings</Button>
         <Button variant="primary" disabled={busy || !plan || real.length === 0} onClick={apply}>
           Back up and apply
         </Button>
       </ScreenHeader>
 
-      <div className="card mx-5 mb-5 min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-5">
         {planError && (
           <p role="alert" className="text-danger">
             {planError}

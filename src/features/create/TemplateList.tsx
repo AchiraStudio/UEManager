@@ -1,4 +1,4 @@
-import { stepTint } from "../../lib/spectrum";
+import { TemplateThumb } from "../../components/Thumb";
 import type { TemplateInfo } from "../../lib/types";
 
 /** Epic's category keys, in the order they are shown. */
@@ -12,10 +12,12 @@ const CATEGORIES: [string, string][] = [
 ];
 
 export function TemplateList({
+  engineId,
   templates,
   selectedKey,
   onSelect,
 }: {
+  engineId: number;
   templates: TemplateInfo[];
   selectedKey: string | null;
   onSelect: (key: string) => void;
@@ -31,36 +33,34 @@ export function TemplateList({
     .map(([key, label]) => ({ label, items: templates.filter((t) => t.category === key) }))
     .filter((group) => group.items.length > 0);
 
-  let position = 0;
   return (
     <div className="flex flex-col gap-1 pb-4">
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label}>
-          <h2 className="px-6 pt-4 pb-2 text-base font-semibold">{group.label}</h2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-3 px-5">
+          <h2 className="section-title px-2 pt-4 pb-1">{group.label}</h2>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1">
             {group.items.map((template) => {
               const selected = template.key === selectedKey;
-              const index = position++;
               return (
                 <li key={template.key} className="flex">
                   <button
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(template.key)}
-                    style={{ background: stepTint(index + 2), "--i": index } as React.CSSProperties}
-                    className={`rise flex min-h-32 w-full flex-col items-start gap-1.5 rounded-2xl p-4 text-left text-tint-ink transition-[transform,filter] hover:-translate-y-0.5 hover:brightness-105 motion-reduce:transform-none ${
-                      selected ? "outline-2 outline-offset-2 outline-text" : ""
+                    className={`flex w-full flex-col items-start rounded-lg p-2 text-left hover:bg-raised ${
+                      selected ? "bg-raised" : ""
                     }`}
                   >
-                    <span className="text-lg leading-tight font-bold">
-                      {template.displayName}
-                    </span>
-                    <span className="line-clamp-2 flex-1 text-xs text-tint-ink/80">
-                      {template.description}
-                    </span>
-                    <span className="flex gap-1.5">
-                      {template.blueprint && <span className="pill">Blueprint</span>}
-                      {template.cpp && <span className="pill">C++</span>}
+                    <TemplateThumb
+                      engineId={engineId}
+                      folder={template.blueprint ?? template.cpp ?? ""}
+                      custom={template.custom}
+                      name={template.displayName}
+                      className={`aspect-[2/1] w-full ${selected ? "outline-2 outline-accent" : ""}`}
+                    />
+                    <span className="mt-2 leading-tight font-semibold">{template.displayName}</span>
+                    <span className="mt-0.5 text-xs text-muted">
+                      {[template.blueprint && "Blueprint", template.cpp && "C++"].filter(Boolean).join(", ")}
                     </span>
                   </button>
                 </li>

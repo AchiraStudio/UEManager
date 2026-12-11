@@ -5,20 +5,18 @@
 @theme inline {
   --color-*: initial;
   --color-bg: var(--c-bg);
+  --color-panel: var(--c-panel);
   --color-surface: var(--c-surface);
-  --color-well: var(--c-well);
   --color-raised: var(--c-raised);
+  --color-hover: var(--c-hover);
   --color-line: var(--c-line);
   --color-text: var(--c-text);
   --color-muted: var(--c-muted);
   --color-accent: var(--c-accent);
-  --color-on-accent: var(--c-on-accent);
-  --color-warn: var(--c-warn);
-  --color-danger: var(--c-danger);
   --color-primary: var(--c-primary);
   --color-on-primary: var(--c-on-primary);
-  --color-tint-ink: var(--c-tint-ink);
-  --color-white: #fff;
+  --color-warn: var(--c-warn);
+  --color-danger: var(--c-danger);
 
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui,
@@ -28,85 +26,41 @@
 }
 
 @layer base {
-  /* Light: soft cards on a pale blue ground. */
+  /* Dark is the default: a tool that sits beside Unreal Editor, which is dark. Neutral graphite
+     lets project screenshots be the only colourful thing, apart from one orange. */
   :root {
-    color-scheme: light;
-    --c-bg: #e8eef7;
-    --c-surface: #ffffff;
-    --c-well: #f3f6fb;
-    --c-raised: #eaf0f8;
-    --c-line: #dde5f0;
-    --c-text: #0f1729;
-    --c-muted: #566277;
-    --c-accent: #2358d6;
-    --c-on-accent: #ffffff;
-    --c-warn: #8a5300;
-    --c-danger: #b42318;
-    --c-primary: #0f1729;
-    --c-on-primary: #ffffff;
-    --c-tint-ink: #0f1729;
-    --c-pill: #0f1729;
-    --c-on-pill: #ffffff;
-    --glass-btn: rgb(255 255 255 / 0.62);
-    --glow: rgb(255 255 255 / 0.85);
-
-    --shadow-card: 0 1px 2px rgb(15 23 41 / 0.04), 0 12px 30px -14px rgb(15 23 41 / 0.16);
-    --shadow-lift: 0 1px 2px rgb(15 23 41 / 0.06), 0 16px 34px -14px rgb(15 23 41 / 0.24);
-    --bevel: inset 0 1px 0 #fff;
-    --drop: 0 1px 2px rgb(15 23 41 / 0.1);
-
-    /* Pastel tints, one per step of the engine ramp. Text on them is the ink colour. */
-    --tint-0: #ffe3d8;
-    --tint-1: #ffefc6;
-    --tint-2: #e4f6cb;
-    --tint-3: #d5f4e5;
-    --tint-4: #d4effc;
-    --tint-5: #dce5ff;
-    --tint-6: #ebdfff;
-    --tint-7: #ffdeea;
-    --tint-8: #f6f1bb;
-    --tint-9: #cff4f1;
-    --tint-q: #e6ebf3;
+    color-scheme: dark;
+    --c-bg: #0e0e0f;
+    --c-panel: #161618;
+    --c-surface: #1d1d20;
+    --c-raised: #252529;
+    --c-hover: #313136;
+    --c-line: #2b2b30;
+    --c-text: #ececee;
+    --c-muted: #a3a3aa;
+    --c-accent: #f7941d;
+    --c-primary: #f7941d;
+    --c-on-primary: #1b0f02;
+    --c-warn: #e5cb62;
+    --c-danger: #ff8f87;
   }
 
-  /* Dark: the same cards on deep navy. Tints become muted versions of the same hues. */
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --c-bg: #0c1220;
-    --c-surface: #151d2e;
-    --c-well: #101828;
-    --c-raised: #1d2739;
-    --c-line: #27334a;
-    --c-text: #e9eef8;
-    --c-muted: #9aa8c1;
-    --c-accent: #7fb0ff;
-    --c-on-accent: #07142e;
-    --c-warn: #f0be57;
-    --c-danger: #ff8f84;
-    --c-primary: #eef3fb;
-    --c-on-primary: #0c1220;
-    --c-tint-ink: #eef3fb;
-    --c-pill: rgb(6 10 20 / 0.62);
-    --c-on-pill: #ffffff;
-    --glass-btn: rgb(255 255 255 / 0.12);
-    --glow: rgb(80 120 220 / 0.16);
-
-    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 14px 30px -16px rgb(0 0 0 / 0.7);
-    --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 36px -16px rgb(0 0 0 / 0.8);
-    --bevel: inset 0 1px 0 rgb(255 255 255 / 0.06);
-    --drop: 0 1px 2px rgb(0 0 0 / 0.4);
-
-    --tint-0: color-mix(in oklab, #ff8a5c 27%, var(--c-surface));
-    --tint-1: color-mix(in oklab, #ffc43d 24%, var(--c-surface));
-    --tint-2: color-mix(in oklab, #9be04a 22%, var(--c-surface));
-    --tint-3: color-mix(in oklab, #34d399 24%, var(--c-surface));
-    --tint-4: color-mix(in oklab, #38bdf8 26%, var(--c-surface));
-    --tint-5: color-mix(in oklab, #6e8bff 30%, var(--c-surface));
-    --tint-6: color-mix(in oklab, #a78bfa 30%, var(--c-surface));
-    --tint-7: color-mix(in oklab, #f472b6 28%, var(--c-surface));
-    --tint-8: color-mix(in oklab, #e5e04a 20%, var(--c-surface));
-    --tint-9: color-mix(in oklab, #2dd4bf 24%, var(--c-surface));
-    --tint-q: color-mix(in oklab, #94a3b8 20%, var(--c-surface));
+  /* Light: the same layout on warm grey. The orange darkens where it is used as text or a line. */
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --c-bg: #e6e5e2;
+    --c-panel: #f5f4f2;
+    --c-surface: #ffffff;
+    --c-raised: #e9e8e5;
+    --c-hover: #dddcd8;
+    --c-line: #d8d6d1;
+    --c-text: #18181b;
+    --c-muted: #535359;
+    --c-accent: #9c5300;
+    --c-primary: #f7941d;
+    --c-on-primary: #1b0f02;
+    --c-warn: #6d5600;
+    --c-danger: #ae221b;
   }
 
   html,
@@ -116,10 +70,7 @@
   }
 
   body {
-    background:
-      radial-gradient(64rem 30rem at 18% -12%, var(--glow), transparent 70%),
-      var(--c-bg);
-    background-attachment: fixed;
+    background: var(--c-bg);
     color: var(--c-text);
     font-family: var(--font-sans);
     font-size: 0.875rem;
@@ -144,12 +95,12 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--c-muted) 45%, transparent) transparent;
+    scrollbar-color: var(--c-hover) transparent;
   }
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: var(--c-accent);
+    accent-color: var(--c-primary);
   }
 
   button:enabled,
@@ -167,49 +118,37 @@
   }
 }
 
+/* Radius has three steps: 4 for labels, 6 for controls and pictures, 10 for panels. */
 @layer components {
-  /* Every group of content is a card: white, softly raised off the pale ground. */
+  .panel {
+    background: var(--c-panel);
+    border: 1px solid var(--c-line);
+    border-radius: 10px;
+  }
+
+  /* A boxed group, used only where content has to be set apart: forms, messages, reviews. */
   .card {
     background: var(--c-surface);
-    border: 1px solid color-mix(in oklab, var(--c-line) 60%, transparent);
-    border-radius: 22px;
-    box-shadow: var(--shadow-card);
-  }
-
-  /* A quiet area inside a card. */
-  .well {
-    background: var(--c-well);
-  }
-  .inset {
-    background: var(--c-well);
-    border-radius: 16px;
-  }
-
-  /* The material for a tinted card. Its colour comes from an inline background. */
-  .tinted {
-    color: var(--c-tint-ink);
-    border-radius: 18px;
+    border: 1px solid var(--c-line);
+    border-radius: 10px;
   }
 
   .field {
-    height: 2.5rem;
+    height: 2.25rem;
     width: 100%;
     min-width: 0;
     border: 1px solid var(--c-line);
-    border-radius: 12px;
+    border-radius: 6px;
     background: var(--c-surface);
-    padding-inline: 0.875rem;
-    transition:
-      border-color 120ms,
-      box-shadow 120ms;
+    padding-inline: 0.75rem;
   }
   .field:hover:enabled {
-    border-color: color-mix(in oklab, var(--c-muted) 60%, var(--c-line));
+    border-color: var(--c-hover);
   }
   .field:focus-visible {
     border-color: var(--c-accent);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-accent) 22%, transparent);
-    outline: none;
+    outline: 1px solid var(--c-accent);
+    outline-offset: 0;
   }
   .field:disabled {
     opacity: 0.5;
@@ -224,154 +163,131 @@
 
   .btn {
     display: inline-flex;
-    height: 2.5rem;
+    height: 2.25rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    gap: 0.375rem;
-    border-radius: 999px;
-    padding-inline: 1.125rem;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding-inline: 0.9375rem;
     font-weight: 600;
-    transition:
-      background-color 140ms,
-      border-color 140ms,
-      box-shadow 140ms,
-      transform 80ms;
+    white-space: nowrap;
+    transition: background-color 100ms;
   }
   .btn:disabled {
     opacity: 0.45;
   }
   .btn:active:enabled {
-    transform: scale(0.975);
+    translate: 0 1px;
   }
 
-  /* The main action is a solid pill in the ink colour. */
-  .btn-primary,
-  .btn-dark {
+  .btn-primary {
     color: var(--c-on-primary);
     background: var(--c-primary);
-    border: 1px solid transparent;
-    box-shadow: var(--drop);
   }
-  .btn-primary:hover:enabled,
-  .btn-dark:hover:enabled {
-    background: color-mix(in oklab, var(--c-primary) 86%, var(--c-accent));
+  .btn-primary:hover:enabled {
+    background: color-mix(in oklab, var(--c-primary) 82%, white);
+  }
+  /* A faded orange reads as brown, so an unavailable main action goes neutral. */
+  .btn-primary:disabled {
+    color: var(--c-muted);
+    background: var(--c-raised);
+    opacity: 0.7;
   }
 
   .btn-secondary {
     color: var(--c-text);
-    border: 1px solid var(--c-line);
-    background: var(--c-surface);
-    box-shadow: var(--drop);
+    background: var(--c-raised);
   }
   .btn-secondary:hover:enabled {
-    background: var(--c-well);
-    border-color: color-mix(in oklab, var(--c-muted) 55%, var(--c-line));
+    background: var(--c-hover);
   }
 
   .btn-quiet {
     color: var(--c-muted);
-    border: 1px solid transparent;
   }
   .btn-quiet:hover:enabled {
     background: var(--c-raised);
     color: var(--c-text);
   }
 
-  /* A see-through button for use on a tinted card. */
-  .btn-glass {
-    color: var(--c-tint-ink);
-    border: 1px solid transparent;
-    background: var(--glass-btn);
-  }
-  .btn-glass:hover:enabled {
-    background: color-mix(in oklab, var(--glass-btn) 70%, var(--c-surface));
-  }
-
   .btn-sm {
-    height: 1.875rem;
-    padding-inline: 0.8125rem;
+    height: 1.75rem;
+    padding-inline: 0.625rem;
     font-size: 0.8125rem;
   }
-
-  /* The engine version as a label. On a tinted card it is a dark chip, like a tag on a task. */
-  .stamp {
-    display: inline-flex;
-    height: 1.75rem;
-    min-width: 3rem;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9px;
-    background: var(--c-well);
-    border: 1px solid var(--c-line);
-    padding-inline: 0.5rem;
-    font-family: var(--font-num);
+  .btn-lg {
+    height: 2.75rem;
+    padding-inline: 1.5rem;
     font-size: 0.9375rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .stamp-ink {
-    border-color: transparent;
-    background: var(--c-pill);
-    color: var(--c-on-pill);
-  }
-  .stamp-spectrum {
-    border-color: transparent;
-    background: var(--glass-btn);
-    color: var(--c-tint-ink);
-  }
-  .stamp-active {
-    border-color: var(--c-accent);
-    color: var(--c-accent);
   }
 
-  /* A status word in a tinted label. The colour comes from the text colour class beside it. */
-  .chip {
+  /* Tabs inside a panel: plain words, with an orange line under the current one. */
+  .tab {
+    position: relative;
     display: inline-flex;
+    height: 2.75rem;
     align-items: center;
-    flex-shrink: 0;
-    border-radius: 999px;
-    background: color-mix(in oklab, currentColor 12%, transparent);
-    padding: 1px 9px;
-    font-size: 0.75rem;
+    color: var(--c-muted);
     font-weight: 600;
-    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .tab:hover,
+  .tab[aria-current="page"] {
+    color: var(--c-text);
+  }
+  .tab[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--c-accent);
   }
 
-  /* A dark label with a state dot, for status on a tinted card. */
-  .pill {
-    display: inline-flex;
+  /* A floating list of actions, the one thing that casts a shadow. */
+  .menu {
+    position: absolute;
+    z-index: 30;
+    min-width: 14rem;
+    border: 1px solid var(--c-line);
+    border-radius: 10px;
+    background: var(--c-surface);
+    padding: 0.25rem;
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.45);
+  }
+  .menu-item {
+    display: flex;
+    width: 100%;
     align-items: center;
-    gap: 0.375rem;
-    flex-shrink: 0;
-    border-radius: 999px;
-    background: var(--c-pill);
-    padding: 1px 10px 1px 8px;
-    color: var(--c-on-pill);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.25rem;
+    gap: 0.625rem;
+    border-radius: 6px;
+    padding: 0.4375rem 0.625rem;
+    text-align: left;
+  }
+  .menu-item:hover:enabled {
+    background: var(--c-raised);
+  }
+  .menu-item:disabled {
+    opacity: 0.45;
   }
 
   /* A choice of a few that reads as one control. */
   .seg {
     display: inline-flex;
-    border-radius: 999px;
-    background: var(--c-raised);
-    padding: 3px;
+    border: 1px solid var(--c-line);
+    border-radius: 6px;
+    background: var(--c-surface);
+    padding: 2px;
   }
   .seg button {
-    height: 1.875rem;
-    min-width: 3.75rem;
+    height: 1.75rem;
+    min-width: 3.5rem;
     flex: 1;
-    border-radius: 999px;
-    padding-inline: 0.875rem;
+    border-radius: 4px;
+    padding-inline: 0.75rem;
     color: var(--c-muted);
     font-weight: 600;
-    transition:
-      background-color 140ms,
-      color 140ms;
   }
   .seg button:hover:enabled {
     color: var(--c-text);
@@ -380,69 +296,81 @@
     opacity: 0.45;
   }
   .seg button[aria-pressed="true"] {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
-    box-shadow: var(--drop);
+    background: var(--c-hover);
+    color: var(--c-text);
   }
   .seg button[aria-pressed="true"][data-tone="on"] {
-    background: var(--c-accent);
-    color: var(--c-on-accent);
+    background: var(--c-primary);
+    color: var(--c-on-primary);
   }
 
-  /* One short fade when a screen changes. It stops under reduced motion. */
+  /* The app's one typographic habit: every engine version is set the same way, condensed and
+     tabular, so it can be found by shape in any list. */
+  .version {
+    font-family: var(--font-num);
+    font-stretch: 75%;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  /* A project's or template's picture. Without one, the engine version stands in its place. */
+  .thumb {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--c-raised);
+    color: var(--c-muted);
+    container-type: size;
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .thumb .version {
+    font-size: min(42cqh, 30cqw);
+  }
+
+  .section-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  /* One quick fade when a screen changes, so it is clear that it did. */
   .enter {
-    animation: enter 160ms ease-out both;
+    animation: enter 120ms ease-out both;
   }
 
-  /* Cards rise in one after another, so the eye is led down the page on arrival. */
-  .rise {
-    animation: rise 380ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
-    animation-delay: calc(min(var(--i, 0), 10) * 38ms);
-  }
-
-  /* A bar that grows to its value. */
-  .grow {
-    transform-origin: left;
-    animation: grow 600ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
-    animation-delay: calc(min(var(--i, 0), 10) * 60ms + 120ms);
+  /* A bar for work whose total is not known. It only runs while the work does. */
+  .sweep {
+    animation: sweep 1.4s ease-in-out infinite;
   }
 }
 
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
-@keyframes rise {
+@keyframes sweep {
   from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
+    transform: translateX(-100%);
   }
   to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: none;
+    transform: translateX(300%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .enter,
-  .rise,
-  .grow {
+  .sweep {
     animation: none;
   }
   .btn {

@@ -50,8 +50,6 @@ const PLATFORMS: [string, string][] = [
   ["Mac", "Mac"],
 ];
 
-const field = "field";
-
 function Check({
   label,
   hint,
@@ -69,7 +67,7 @@ function Check({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-4 accent-accent"
+        className="mt-0.5 size-4"
       />
       <span>
         {label}
@@ -102,7 +100,7 @@ function Choice({
         checked={checked}
         disabled={disabled}
         onChange={onChange}
-        className="mt-0.5 size-4 accent-accent"
+        className="mt-0.5 size-4"
       />
       <span>
         {label}
@@ -148,7 +146,7 @@ export function CreateForm(p: Props) {
         e.preventDefault();
         if (p.ready) p.onCreate();
       }}
-      className="card flex w-96 flex-none flex-col gap-5 overflow-y-auto p-6"
+      className="flex w-80 flex-none flex-col gap-5 overflow-y-auto border-l border-line p-5 xl:w-96"
     >
       <header>
         <h2 className="text-xl font-semibold">{p.template.displayName}</h2>
@@ -161,7 +159,7 @@ export function CreateForm(p: Props) {
           value={p.engineId}
           disabled={p.creating}
           onChange={(e) => p.onEngine(Number(e.target.value))}
-          className={field}
+          className="field"
         >
           {p.engines.map((e) => (
             <option key={e.id} value={e.id}>
@@ -208,7 +206,7 @@ export function CreateForm(p: Props) {
           aria-invalid={p.problem !== null}
           aria-describedby="name-problem"
           onChange={(e) => p.onName(e.target.value)}
-          className={`${field} font-mono`}
+          className="field font-mono"
         />
         <span id="name-problem" role="status" className="min-h-4 text-xs text-danger">
           {p.problem}
@@ -259,7 +257,7 @@ export function CreateForm(p: Props) {
             value={p.startMap}
             disabled={p.creating}
             onChange={(e) => p.onStartMap(e.target.value)}
-            className={field}
+            className="field"
           >
             <option value="">The template's own</option>
             {p.maps.map((map) => (
@@ -303,7 +301,7 @@ export function CreateForm(p: Props) {
             value={p.profile}
             disabled={p.creating}
             onChange={(e) => p.onProfile(e.target.value)}
-            className={field}
+            className="field"
           >
             <option value="">Keep the template's settings</option>
             {p.profiles.map((profile) => (
@@ -338,7 +336,7 @@ export function CreateForm(p: Props) {
         <Check label="Open in Unreal when it is done" checked={p.openAfter} onChange={p.onOpenAfter} />
       </fieldset>
 
-      <Button variant="primary" type="submit" disabled={!p.ready}>
+      <Button variant="primary" large type="submit" disabled={!p.ready}>
         {p.creating ? "Creating" : "Create project"}
       </Button>
 

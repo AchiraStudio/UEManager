@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { Banners } from "./components/Banners";
-import { UpdateNotice } from "./components/UpdateNotice";
 import { Button } from "./components/Button";
 import { EmptyState } from "./components/EmptyState";
 import { TopBar } from "./components/TopBar";
+import { SidePanel } from "./components/SidePanel";
+import { SubTabs } from "./components/SubTabs";
 import { StatusStrip } from "./components/StatusStrip";
 import { ConfigView } from "./features/config/ConfigView";
 import { CreateView } from "./features/create/CreateView";
@@ -12,6 +13,7 @@ import { FoldersView } from "./features/folders/FoldersView";
 import { OverviewView } from "./features/overview/OverviewView";
 import { ProjectsView } from "./features/projects/ProjectsView";
 import {
+  onCloseRequested,
   onCreateProgress,
   onProjectSizeProgress,
   onScanProgress,
@@ -36,11 +38,22 @@ export default function App() {
     void load();
   }, [load]);
 
-  // One quiet look for a new release at startup. Failing offline is not worth a message.
+  // A quiet look for a new release at startup and every few hours. A new one downloads by itself.
+  // Failing offline is not worth a message.
   useEffect(() => {
     void loadVersion();
     void checkForUpdate(true);
+    const timer = setInterval(() => void checkForUpdate(true), 4 * 60 * 60 * 1000);
+    return () => clearInterval(timer);
   }, [loadVersion, checkForUpdate]);
+
+  // A downloaded update is installed on the way out, so nobody has to stop for it.
+  useEffect(() => {
+    const unlisten = onCloseRequested(() => useUpdates.getState().install(false));
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, []);
 
   // A scan is the only way a new project appears, so a window that has been in the background for
   // a while looks again when it comes back. A scan that is already running is never doubled.
@@ -97,34 +110,37 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <TopBar />
-      <main className="flex min-h-0 flex-1 flex-col">
-        <UpdateNotice />
-        <Banners />
-        {phase === "loading" && (
-          <EmptyState title="Reading your library">
-            <p role="status" className="text-muted">
-              Loading the saved project index.
-            </p>
-          </EmptyState>
-        )}
-        {phase === "failed" && (
-          <EmptyState title="The library could not be loaded">
-            <Button variant="primary" onClick={load}>
-              Try again
-            </Button>
-          </EmptyState>
-        )}
-        {phase === "ready" && (
-          <div key={view} className="enter flex min-h-0 flex-1 flex-col">
-            {view === "overview" && <OverviewView />}
-            {view === "projects" && <ProjectsView />}
-            {view === "create" && <CreateView />}
-            {view === "engines" && <EnginesView />}
-            {view === "config" && <ConfigView />}
-            {view === "folders" && <FoldersView />}
-          </div>
-        )}
-      </main>
+      <div className="flex min-h-0 flex-1 gap-2 px-2">
+        <main className="panel flex min-w-0 flex-1 flex-col overflow-hidden">
+          <SubTabs />
+          <Banners />
+          {phase === "loading" && (
+            <EmptyState title="Reading your library">
+              <p role="status" className="text-muted">
+                Loading the saved project index.
+              </p>
+            </EmptyState>
+          )}
+          {phase === "failed" && (
+            <EmptyState title="The library could not be loaded">
+              <Button variant="primary" onClick={load}>
+                Try again
+              </Button>
+            </EmptyState>
+          )}
+          {phase === "ready" && (
+            <div key={view} className="enter flex min-h-0 flex-1 flex-col">
+              {view === "overview" && <OverviewView />}
+              {view === "projects" && <ProjectsView />}
+              {view === "create" && <CreateView />}
+              {view === "engines" && <EnginesView />}
+              {view === "config" && <ConfigView />}
+              {view === "folders" && <FoldersView />}
+            </div>
+          )}
+        </main>
+        {view === "overview" && phase === "ready" && <SidePanel />}
+      </div>
       <StatusStrip />
     </div>
   );

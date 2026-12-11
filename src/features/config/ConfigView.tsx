@@ -3,21 +3,12 @@ import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { plural } from "../../lib/format";
-import { stepTint } from "../../lib/spectrum";
 import { useConfig } from "../../store/config";
 import { useLibrary } from "../../store/library";
 import { BackupsPanel } from "./BackupsPanel";
 import { ReviewPanel } from "./ReviewPanel";
 import { SettingRow } from "./SettingRow";
 import { CATEGORY_ORDER, categoryLabel, sameAsCurrent } from "./values";
-
-/** Where each profile sits on the spectrum. */
-const PROFILE_STEP: Record<string, number> = {
-  cinematic: 6,
-  balanced: 3,
-  performance: 1,
-  development: 4,
-};
 
 export function ConfigView() {
   const projects = useLibrary((state) => state.projects);
@@ -93,15 +84,15 @@ export function ConfigView() {
         </Button>
       </ScreenHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">
+      <div className="min-h-0 flex-1 overflow-y-auto border-t border-line">
         {loading && (
-          <p role="status" className="card px-5 py-4 text-muted">
+          <p role="status" className="px-5 py-4 text-muted">
             Reading the project's Config folder.
           </p>
         )}
 
         {done && (
-          <p role="status" className="card px-5 py-3 text-accent">
+          <p role="status" className="border-b border-line px-5 py-3 text-accent">
             {done}
           </p>
         )}
@@ -109,62 +100,56 @@ export function ConfigView() {
         {overview && (
           <>
             {overview.editorOpen && (
-              <p role="status" className="card px-5 py-3 text-warn">
+              <p role="status" className="border-b border-line px-5 py-3 text-warn">
                 Unreal Editor has this project open. It can overwrite changed files when it saves,
                 so close it before applying.
               </p>
             )}
 
-            <section aria-labelledby="profiles-heading" className="card p-6">
-              <h2 id="profiles-heading" className="text-lg font-bold">
+            <section aria-labelledby="profiles-heading" className="px-5 pt-5 pb-2">
+              <h2 id="profiles-heading" className="text-lg font-semibold">
                 Profiles
               </h2>
               <p className="mt-1 max-w-prose text-muted">
                 A profile fills in several settings at once. Nothing is written until you review
                 the change, and you can adjust any value first.
               </p>
-              <p className="mt-2 max-w-prose">
-                <span className="font-semibold">
-                  Suggested for this machine:{" "}
-                  {overview.profiles.find((p) => p.id === overview.recommendation.profileId)?.name}
-                  .
-                </span>{" "}
-                <span className="text-muted">{overview.recommendation.reason}</span>
-              </p>
-              <ul className="mt-3 grid gap-3 md:grid-cols-2">
-                {overview.profiles.map((profile) => (
-                  <li
-                    key={profile.id}
-                    style={{ background: stepTint(PROFILE_STEP[profile.id] ?? 0) }}
-                    className={`flex flex-col gap-2 rounded-2xl p-4 text-tint-ink shadow-[var(--drop)] ${
-                      profileName === profile.name ? "outline-2 outline-offset-2 outline-text" : ""
-                    }`}
-                  >
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-semibold">{profile.name}</span>
-                      <span className="text-tint-ink/80">{profile.tagline}</span>
-                      {profile.id === overview.recommendation.profileId && (
-                        <span className="pill">Suggested</span>
-                      )}
-                    </p>
-                    <p className="flex-1 text-tint-ink/80">{profile.summary}</p>
-                    <Button
-                      variant="dark"
-                      className="self-start"
-                      aria-label={`Use the ${profile.name} profile`}
-                      onClick={() => stageProfile(profile)}
-                    >
-                      Use this profile
-                    </Button>
-                  </li>
-                ))}
+              <p className="mt-2 max-w-prose text-muted">{overview.recommendation.reason}</p>
+              <ul className="mt-3 divide-y divide-line">
+                {overview.profiles.map((profile) => {
+                  const loaded = profileName === profile.name;
+                  return (
+                    <li key={profile.id} className="flex items-center gap-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="font-semibold">{profile.name}</span>
+                          <span className="text-muted">{profile.tagline}</span>
+                          {profile.id === overview.recommendation.profileId && (
+                            <span className="text-xs font-semibold text-accent">
+                              Suggested for this machine
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-0.5 max-w-prose text-xs text-muted">{profile.summary}</p>
+                      </div>
+                      <Button
+                        aria-label={`Use the ${profile.name} profile`}
+                        aria-pressed={loaded}
+                        onClick={() => stageProfile(profile)}
+                        className="w-24"
+                      >
+                        {loaded ? "Loaded" : "Use"}
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
               {changing > 0 && (
-                <p className="mt-3 text-muted">
+                <p className="py-2 text-muted">
                   {profileName ? `${profileName} loaded. ` : ""}
                   <button
                     type="button"
-                    className="cursor-pointer text-text underline underline-offset-2"
+                    className="text-text underline underline-offset-2"
                     onClick={clearStaged}
                   >
                     Discard {plural(changing, "pending change")}
@@ -177,13 +162,9 @@ export function ConfigView() {
               const group = settings.filter((s) => s.category === category);
               if (group.length === 0) return null;
               return (
-                <section key={category} aria-labelledby={`cat-${category}`} className="card shrink-0 overflow-hidden">
-                  <h2
-                    id={`cat-${category}`}
-                    className="flex items-baseline gap-2 border-b border-line px-6 py-4 text-lg font-bold"
-                  >
+                <section key={category} aria-labelledby={`cat-${category}`} className="border-t border-line">
+                  <h2 id={`cat-${category}`} className="px-5 pt-5 pb-1 text-lg font-semibold">
                     {categoryLabel[category]}
-                    <span className="text-xs font-normal text-muted">{group.length}</span>
                   </h2>
                   <ul className="divide-y divide-line">
                     {group.map((setting) => (

@@ -1,52 +1,23 @@
-import { formatBytes } from "../lib/format";
 import { useCreator } from "../store/creator";
 import { useLibrary } from "../store/library";
 import { Button } from "./Button";
 
-/** Progress and outcome of creating a project or saving a template, shown in every view. */
+/** The outcome of creating a project or saving a template, shown in every view. */
 export function CreateStatus() {
-  const { creating, progress, result, cancel, open, dismissResult } = useCreator();
+  const { creating, result, open, dismissResult } = useCreator();
   const reveal = useLibrary((state) => state.reveal);
 
-  if (creating) {
-    const percent =
-      progress && progress.bytesTotal > 0
-        ? Math.round((progress.bytesDone / progress.bytesTotal) * 100)
-        : 0;
-    return (
-      <div className="flex items-center gap-3 card mx-5 mt-3 px-4 py-2">
-        <div className="min-w-0 flex-1">
-          <p role="status">
-            {progress
-              ? `Copying: ${progress.filesDone} of ${progress.filesTotal} files, ${formatBytes(progress.bytesDone)} of ${formatBytes(progress.bytesTotal)}`
-              : "Copying: planning"}
-          </p>
-          <div
-            role="progressbar"
-            aria-label="Copy progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="mt-1 h-1 rounded-full bg-raised"
-          >
-            <div className="h-1 rounded-full bg-accent" style={{ width: `${percent}%` }} />
-          </div>
-        </div>
-        <Button onClick={cancel}>Stop</Button>
-      </div>
-    );
-  }
-
-  if (!result) return null;
+  // Progress shows in the bottom bar. This is the outcome.
+  if (creating || !result) return null;
   const isTemplate = result.kind === "template";
   return (
-    <div className="flex flex-wrap items-center gap-3 card mx-5 mt-3 px-4 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface py-2 pr-2 pl-5">
       <div className="min-w-0 flex-1">
         <p role="status">
           {result.cancelled
             ? "Stopped. Nothing was left behind."
             : isTemplate
-              ? `Saved the template ${result.name}. Find it under Create project.`
+              ? `Saved the template ${result.name}. Find it under New project.`
               : `Created ${result.name}.`}
         </p>
         {!result.cancelled && !isTemplate && (
