@@ -46,8 +46,19 @@ jobs:
           if [ -n "$previous" ]; then range="$previous..$GITHUB_REF_NAME"; else range="$GITHUB_REF_NAME"; fi
           {
             echo "body<<NOTES_END"
-            git log --no-merges --pretty=format:"- %s" "$range"
+            echo "## What changed"
             echo
+            git log --no-merges --pretty=format:"- %s (%h)" "$range"
+            echo
+            echo
+            echo "## Install"
+            echo
+            echo "Download the file ending in \`-setup.exe\` below. Installed copies update by themselves."
+            echo "The installer is not code signed, so Windows SmartScreen asks first: choose More info, then Run anyway."
+            if [ -n "$previous" ]; then
+              echo
+              echo "All changes: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_REF_NAME"
+            fi
             echo "NOTES_END"
           } >> "$GITHUB_OUTPUT"
 
