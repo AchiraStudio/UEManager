@@ -1,11 +1,12 @@
 //! Engine identity and cached sizes in SQLite. What an engine contains is read from disk.
 
 use std::collections::HashSet;
+use std::path::Path;
 
 use sqlx::sqlite::SqliteRow;
 use sqlx::{Row, SqlitePool};
 
-use super::discovery::Candidate;
+use super::discovery::{self, Candidate};
 use crate::app::{AppError, AppResult};
 
 #[derive(Debug, Clone)]
@@ -89,6 +90,9 @@ pub async fn sync(db: &SqlitePool, found: &[Candidate]) -> AppResult<()> {
 }
 
 pub async fn add_custom(db: &SqlitePool, path: &str) -> AppResult<()> {
+    let path = discovery::tidy(Path::new(path))
+        .to_string_lossy()
+        .into_owned();
     sqlx::query(
         "INSERT INTO engines (path, custom, discovered_at) VALUES (?, 1, unixepoch())
          ON CONFLICT(path) DO UPDATE SET custom = 1",
@@ -157,6 +161,33 @@ mod tests {
         assert_eq!(paths, [r"D:\MyEngine", r"F:\UE_5.9"]);
         // A refresh without a key must not erase the key already known.
         assert_eq!(rows[1].association_key.as_deref(), Some("5.9"));
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_duplicate_made_by_forward_slashes_goes_away_on_refresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = crate::database::connect(&dir.path().join("t.db"))
+            .await
+            .unwrap();
+        // What 0.2.1 saved: one folder added by hand, then found again with forward slashes.
+        add_custom(&db, r"F:\UE_5.8").await.unwrap();
+        sync(&db, &[candidate("F:/UE_5.8", Some("{ABC}"))])
+            .await
+            .unwrap();
+
+        let found = discovery::merge(vec![candidate("F:/UE_5.8", Some("{ABC}"))]);
+        sync(&db, &found).await.unwrap();
+
+        let rows = list(&db).await.unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].path, r"F:\UE_5.8");
+        assert!(rows[0].custom);
+        assert_eq!(rows[0].association_key.as_deref(), Some("{ABC}"));
+
+        // Typed with forward slashes, it is still the same engine.
+        add_custom(&db, "F:/UE_5.8/").await.unwrap();
+        assert_eq!(list(&db).await.unwrap().len(), 1);
     }
 
     #[tokio::test]

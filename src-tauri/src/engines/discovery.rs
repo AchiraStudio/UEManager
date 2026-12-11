@@ -2,7 +2,7 @@
 //! need to be installed or running: the registry and the install manifest are plain data.
 
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
@@ -39,11 +39,18 @@ fn is_stale(path: &std::path::Path) -> bool {
     drive_present && !path.is_dir()
 }
 
+/// One spelling per folder. The registry records some with forward slashes, which would
+/// otherwise list the same engine twice.
+pub(super) fn tidy(path: &Path) -> PathBuf {
+    path.components().collect()
+}
+
 /// One entry per folder. A key found by any source is kept.
-fn merge(candidates: Vec<Candidate>) -> Vec<Candidate> {
+pub(super) fn merge(candidates: Vec<Candidate>) -> Vec<Candidate> {
     let mut seen = HashSet::new();
     let mut merged: Vec<Candidate> = Vec::new();
-    for candidate in candidates {
+    for mut candidate in candidates {
+        candidate.path = tidy(&candidate.path);
         let id = candidate.path.to_string_lossy().to_lowercase();
         if seen.insert(id.clone()) {
             merged.push(candidate);
@@ -209,6 +216,23 @@ mod tests {
     #[test]
     fn a_broken_manifest_yields_nothing() {
         assert!(parse_install_manifest("{ nope").is_empty());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn one_folder_spelled_two_ways_is_one_engine() {
+        let merged = merge(vec![
+            Candidate {
+                path: PathBuf::from("F:/Unreal/UE_5.8"),
+                key: Some("{ABC}".into()),
+            },
+            Candidate {
+                path: PathBuf::from("F:\\Unreal\\UE_5.8\\"),
+                key: None,
+            },
+        ]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].path.as_os_str(), r"F:\Unreal\UE_5.8");
     }
 
     #[test]

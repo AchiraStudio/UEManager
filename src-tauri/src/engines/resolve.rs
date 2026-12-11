@@ -31,12 +31,13 @@ pub fn resolve(association: &str, engines: &[EngineFacts]) -> Option<i64> {
         return Some(engine.id);
     }
 
-    let wanted_path = wanted.trim_end_matches(['\\', '/']);
-    let by_path = engines.iter().find(|e| {
-        e.path
-            .trim_end_matches(['\\', '/'])
-            .eq_ignore_ascii_case(wanted_path)
-    });
+    let comparable = |path: &str| {
+        path.replace('\\', "/")
+            .trim_end_matches('/')
+            .to_ascii_lowercase()
+    };
+    let wanted_path = comparable(wanted);
+    let by_path = engines.iter().find(|e| comparable(&e.path) == wanted_path);
     if let Some(engine) = by_path {
         return Some(engine.id);
     }
@@ -105,6 +106,7 @@ mod tests {
     fn matches_an_engine_given_as_a_path() {
         let engines = [engine(4, None, None)];
         assert_eq!(resolve(r"f:\e4\", &engines), Some(4));
+        assert_eq!(resolve("F:/E4", &engines), Some(4));
     }
 
     #[test]
